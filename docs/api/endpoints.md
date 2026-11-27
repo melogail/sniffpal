@@ -21,6 +21,9 @@ Generated from `php artisan route:list --path=api`. Run it for the live list; th
 | DELETE | `/me` | Auth | `account-deletions` |
 | PUT | `/me/password` | Auth | `password-changes` |
 | GET | `/me/badges` | Auth | — |
+| PUT | `/me/push-token` | Auth | `push-tokens` |
+
+`PUT /me/push-token` takes `{"token": "<Firebase device token>"}` (max 512 characters) and answers 204. The token is stored on the sign-in that sent it, so signing out stops pushes to that phone; a token already held by another sign-in moves to the caller. The app calls it after every sign-in and whenever Firebase rotates the token.
 
 ## Reference data
 

@@ -24,5 +24,6 @@ Throttle `inbox-actions` (60/min). Users only see their own rows.
 `tests/Feature/Notifications/`, `tests/Feature/Http/Controllers/Web/`.
 
 ## Open work
-- No push notifications for the mobile app (FCM/APNs); the app polls `me/badges`. Mobile real-time channel auth is deferred by decision (2026-11-19).
+- Push to the mobile app is built on the server (2026-11-27): `Listeners\SendPushNotification` hears `NotificationSent` on the `database` channel and sends through `Services\FcmService` (FCM HTTP v1, Android and iPhone). Visible: message, comment, review, ticket, moderation; every other stored type is a silent refresh. Off until `FCM_ENABLED=true`, `FCM_PROJECT_ID` and the key file exist; not yet tried against a real Firebase project or phone. Rules: `.claude/skills/sniffpal-push-notifications/SKILL.md`; plans: `docs/superpowers/plans/2026-11-27-fcm-website.md`, `2026-11-27-fcm-mobile-app.md`.
+- The app still polls `me/badges` as a fallback. Mobile real-time channel auth is deferred by decision (2026-11-19).
 - No email digest for unread messages.
