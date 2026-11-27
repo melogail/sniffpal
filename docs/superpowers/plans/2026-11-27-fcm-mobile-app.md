@@ -78,18 +78,18 @@ Tasks 1–5 are built and tested without M3, M6 and M7–M11. The iPhone build i
 
 ## Task 1: Baseline commit and branch (needs M1)
 
-- [ ] **Step 1:** `flutter analyze && flutter test`. Expected: no issues, all tests pass.
-- [ ] **Step 2:** `git status --short`; confirm no secret or build output is listed, then commit everything as `fix: realign with web and add splash screen`.
-- [ ] **Step 3:** `git switch -c push-notifications`.
+- [x] **Step 1:** `flutter analyze && flutter test`. Expected: no issues, all tests pass.
+- [x] **Step 2:** `git status --short`; confirm no secret or build output is listed, then commit everything as `fix: realign with web and add splash screen`.
+- [x] **Step 3:** `git switch -c push-notifications`.
 
 ## Task 2: Final application ID (needs M2, M8)
 
 **Files:** `android/app/build.gradle.kts` (`namespace`, `applicationId`); move `android/app/src/main/kotlin/com/asciisd/petconnect/MainActivity.kt` to `.../com/asciisd/sniffpal/` and update its `package`; `ios/Runner.xcodeproj/project.pbxproj` (every `PRODUCT_BUNDLE_IDENTIFIER`, keeping the `.RunnerTests` suffix).
 
-- [ ] **Step 1:** Make the changes. Leave the Dart package name and the `petconnect.*` preference keys alone.
-- [ ] **Step 2:** `flutter build apk --debug`. Expected: `Built build/app/outputs/flutter-apk/app-debug.apk`.
-- [ ] **Step 3:** `grep -rn "com.asciisd.petconnect" android ios lib`. Expected: no output.
-- [ ] **Step 4:** Commit `chore: rename application id to com.asciisd.sniffpal`. The new ID installs beside the old app; uninstall the old one by hand.
+- [x] **Step 1:** Make the changes. Leave the Dart package name and the `petconnect.*` preference keys alone.
+- [x] **Step 2:** `flutter build apk --debug`. Expected: `Built build/app/outputs/flutter-apk/app-debug.apk`.
+- [x] **Step 3:** `grep -rn "com.asciisd.petconnect" android ios lib`. Expected: no output.
+- [x] **Step 4:** Commit `chore: rename application id to com.asciisd.sniffpal`. The new ID installs beside the old app; uninstall the old one by hand.
 
 ## Task 3: Firebase in the app (needs M4, M5)
 
@@ -126,8 +126,8 @@ Fixed Android values:
 - Manifest: permission `android.permission.POST_NOTIFICATIONS`; meta-data `com.google.firebase.messaging.default_notification_channel_id` = `sniffpal_default`, `com.google.firebase.messaging.default_notification_icon` = `@drawable/ic_notification`, `com.google.firebase.messaging.default_notification_color` = `@color/notification_color`.
 - `MainActivity.onCreate`: create `NotificationChannel("sniffpal_default", getString(R.string.push_channel_name), NotificationManager.IMPORTANCE_HIGH)`. Android shows background notifications itself through this channel, so no local-notification package is needed.
 
-- [ ] **Step 1:** `flutter pub add firebase_core:^5.1.0 firebase_messaging:^17.0.1`.
-- [ ] **Step 2: Write the failing tests.**
+- [x] **Step 1:** `flutter pub add firebase_core:^5.1.0 firebase_messaging:^17.0.1`.
+- [x] **Step 2: Write the failing tests.**
 
 ```dart
 test('a push with string ids points at its screen', () {
@@ -145,10 +145,10 @@ test('a comment push opens the listing from the web url', () {
   expect(message.notification.target?.route, '/pets/labrador-k3m9x2qa');
 });
 ```
-- [ ] **Step 3:** `flutter test test/push_test.dart`. Expected: FAIL to compile.
-- [ ] **Step 4:** Implement `push_service.dart` and the Android changes. `main()` awaits `PushService.start()` and overrides `pushServiceProvider` with the result. No background handler: Android displays notification messages itself.
-- [ ] **Step 5:** `flutter analyze && flutter test && flutter build apk --debug`. Expected: clean, all pass, APK built without `google-services.json`.
-- [ ] **Step 6:** Commit `feat(push): Firebase messaging service`.
+- [x] **Step 3:** `flutter test test/push_test.dart`. Expected: FAIL to compile.
+- [x] **Step 4:** Implement `push_service.dart` and the Android changes. `main()` awaits `PushService.start()` and overrides `pushServiceProvider` with the result. No background handler: Android displays notification messages itself.
+- [x] **Step 5:** `flutter analyze && flutter test && flutter build apk --debug`. Expected: clean, all pass, APK built without `google-services.json`.
+- [x] **Step 6:** Commit `feat(push): Firebase messaging service`.
 
 ## Task 4: Register, refresh live, open from a tap
 
@@ -163,7 +163,7 @@ test('a comment push opens the listing from the web url', () {
 
 Behaviour of `pushControllerProvider`:
 1. **Register.** `ref.listen(currentAccountProvider, ..., fireImmediately: true)`: when the account id becomes non-null, `token()` then `registerPushToken`. Same on every `tokenRefreshes` event while signed in.
-2. **Sign out.** When the account id becomes null (logout, account deletion, 401), `deleteToken()`. `AuthController` is not edited.
+2. **Sign out.** When the account id becomes null (logout, account deletion, 401), `deleteToken()`. `AuthController` is not edited. A sign-out with no network cannot delete the token, so `deleteToken()` is called again on every launch where sign-in finishes loading with no account.
 3. Steps 1 and 2 run one after the other on a single future chain, so a quick sign-out and sign-in cannot delete the new token. Every error is swallowed; the next sign-in or token refresh retries.
 4. **Wrong account.** A message whose `recipientId` differs from the current account id is ignored everywhere below.
 5. **Foreground message.** Call `badgesRefreshProvider`; `refresh()` `notificationsProvider` and, for type `message`, `inboxProvider`, each only if `ref.exists`. If `ref.exists(threadProvider(conversationId))`, that chat is open: call its `poll()` and stop. Otherwise, when `body` is not null, show a `SnackBar` through `rootMessengerKey` with the body and a `pushView` action that runs step 6.
@@ -171,7 +171,7 @@ Behaviour of `pushControllerProvider`:
 7. **Cold start.** Await `authControllerProvider.future` (ignoring its error) before handling `initial()` once.
 8. Cancel the three stream subscriptions in `ref.onDispose`, registered before any await.
 
-- [ ] **Step 1: Write the failing widget tests** with `pumpApp(tester, api: api, token: 'tok', push: push)`, ending each with `unmountApp`.
+- [x] **Step 1: Write the failing widget tests** with `pumpApp(tester, api: api, token: 'tok', push: push)`, ending each with `unmountApp`.
 
 ```dart
 testWidgets('registers the phone after sign-in', (tester) async {
@@ -196,11 +196,11 @@ Also, one test each, named after the expected behaviour:
 - a tap (`opened`) lands on the conversation and calls the mark-read endpoint for `notification_id`.
 - a cold-start tap (`initialMessage`) with a slow `/me`: ends on the conversation screen, never on login.
 
-- [ ] **Step 2:** `flutter test test/push_test.dart`. Expected: the new tests FAIL.
-- [ ] **Step 3:** Implement. If `ApiClient` rejects the empty 204 body, fix that in `ApiClient` rather than in the repository.
-- [ ] **Step 4:** `flutter analyze && flutter test`. Expected: clean, all pass.
-- [ ] **Step 5:** Add a "Push notifications" section to `README.md`: where `google-services.json` goes, that the app builds and runs without it, and that push needs a real device.
-- [ ] **Step 6:** Commit `feat(push): register the phone, refresh live, open screens from notifications`.
+- [x] **Step 2:** `flutter test test/push_test.dart`. Expected: the new tests FAIL.
+- [x] **Step 3:** Implement. If `ApiClient` rejects the empty 204 body, fix that in `ApiClient` rather than in the repository.
+- [x] **Step 4:** `flutter analyze && flutter test`. Expected: clean, all pass.
+- [x] **Step 5:** Add a "Push notifications" section to `README.md`: where `google-services.json` goes, that the app builds and runs without it, and that push needs a real device.
+- [x] **Step 6:** Commit `feat(push): register the phone, refresh live, open screens from notifications`.
 
 ## Task 5: iOS project settings
 
@@ -214,11 +214,11 @@ Fixed values:
 - `AppDelegate.swift` is not edited: the Firebase plugin hooks itself in, and 17.x supports the scene-based app delegate this project has (its changelog, not run here).
 - `GoogleService-Info.plist` is not referenced from the project file here, so the app builds without it and `PushService.start()` returns null. The owner adds it in Xcode (M11).
 
-- [ ] **Step 1:** Make the changes.
-- [ ] **Step 2:** `python3 -c "import plistlib,sys; [plistlib.load(open(f,'rb')) for f in sys.argv[1:]]" ios/Runner/Info.plist ios/Runner/Runner.entitlements`. Expected: no output. `grep -c "CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;" ios/Runner.xcodeproj/project.pbxproj` → `3`; `grep -c "IPHONEOS_DEPLOYMENT_TARGET = 15.0;" ios/Runner.xcodeproj/project.pbxproj` → `3`; `grep -c "IPHONEOS_DEPLOYMENT_TARGET = 13.0;" …` → `0`.
-- [ ] **Step 3:** `flutter analyze && flutter test && flutter build apk --debug`. Expected: unchanged, all pass.
-- [ ] **Step 4:** Add to the README "Push notifications" section: the M9–M11 steps, iOS 15 minimum, and that the iPhone build has not been run.
-- [ ] **Step 5:** Commit `chore(ios): push capability, background mode and iOS 15 minimum`.
+- [x] **Step 1:** Make the changes.
+- [x] **Step 2:** `python3 -c "import plistlib,sys; [plistlib.load(open(f,'rb')) for f in sys.argv[1:]]" ios/Runner/Info.plist ios/Runner/Runner.entitlements`. Expected: no output. `grep -c "CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;" ios/Runner.xcodeproj/project.pbxproj` → `3`; `grep -c "IPHONEOS_DEPLOYMENT_TARGET = 15.0;" ios/Runner.xcodeproj/project.pbxproj` → `3`; `grep -c "IPHONEOS_DEPLOYMENT_TARGET = 13.0;" …` → `0`.
+- [x] **Step 3:** `flutter analyze && flutter test && flutter build apk --debug`. Expected: unchanged, all pass.
+- [x] **Step 4:** Add to the README "Push notifications" section: the M9–M11 steps, iOS 15 minimum, and that the iPhone build has not been run.
+- [x] **Step 5:** Commit `chore(ios): push capability, background mode and iOS 15 minimum`.
 
 ## Task 6: On the phones (needs M3, M6, M7–M11 and website Tasks 1–4)
 

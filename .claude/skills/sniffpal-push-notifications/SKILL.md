@@ -24,7 +24,7 @@ Repositories: web `/home/asciisd/sites/sniffpal`, mobile `/home/asciisd/mobile-a
 | Visible push (banner) | New message (`message`), comment or reply (both `comment`), ticket reply or close (both `ticket`), review (`review`), moderation warning or content removal (both `moderation`) |
 | Silent push (refresh only, no banner, no sound) | Like (`like`), the reporter's report result (`ReportResolvedNotification`, `report_resolved`), and any other stored member notification type |
 | Never sent | Admin report alerts (`ReportFiledNotification`: its notifiable is an `Admin`, and the listener acts on `User` only), account deactivation (mail only, so it never reaches the `database` channel) |
-| Text | Title `config('app.name')`; body is the in-app sentence. No message, comment or review text and no moderator note |
+| Text | Title `config('app.name')`; body is the in-app sentence. No message, comment or review text and no moderator note. What the sentence already names is allowed: the other member's display name, the listing name, the member's own ticket subject |
 | Who receives | Active account, and only phones whose sign-in is still valid. A phone receives exactly as long as it is signed in |
 | In-app on/off switch | None; the phone's notification settings control it |
 | Server switch | `FCM_ENABLED`, default false |
@@ -48,10 +48,10 @@ Repositories: web `/home/asciisd/sites/sniffpal`, mobile `/home/asciisd/mobile-a
 | Listener | Not queued: it runs inside the queued notification job, right after the row is stored. Acts on channel `database` and a `User` only. Visible types are its `VISIBLE` list (`message`, `comment`, `review`, `ticket`, `moderation`); every other type goes out silent. The push body is built here |
 | Language | `__($key, $replace, $notifiable->preferredLocale())`. Always pass the third argument. `toArray()` keeps keys, never rendered text |
 | Data map (strings, nulls omitted) | `type`, `notification_id`, `recipient_id`, `url`, `conversation_id`, `commentable_type`, `commentable_id`, `likeable_type`, `likeable_id`, `reviewable_id`, `ticket_id` |
-| Visible message | `notification` title + body; `android`: priority `high`, `channel_id` `sniffpal_default`; `apns.payload.aps.sound` `default` (without it an iPhone shows the banner silently) |
+| Visible message | `notification` title + body; `android.priority` `high`; `android.notification.channel_id` `sniffpal_default`; `apns.payload.aps.sound` `default` (without it an iPhone shows the banner silently) |
 | Replace older message | For type `message` only (other types have no tag): `conversation-{id}` in three places: `android.notification.tag`, `apns.payload.aps.thread-id`, `apns.headers.apns-collapse-id` |
 | Silent message | `data` only (no `notification`, no `android`), plus `apns.headers` `apns-push-type: background` and `apns-priority: 5`, and `apns.payload.aps.content-available: 1`. Without that block an iPhone never receives it. iOS delivers it at once to an open app and at its own pace to a closed one |
-| Dead tokens | Firebase 404 for a token clears that row's `push_token`. Any other failure (401, 500, wrong project) is logged without the token and clears nothing |
+| Dead tokens | Only Firebase's `UNREGISTERED` answer (HTTP 404 with `error.details[].errorCode`) clears that row's `push_token`. Any other failure (a bare 404 from a wrong project, 401, 403, 500) is logged without the token and clears nothing. Nothing is sent while `FCM_PROJECT_ID` is empty |
 
 **Mobile** (`lib/features/push/`)
 
@@ -61,7 +61,7 @@ Repositories: web `/home/asciisd/sites/sniffpal`, mobile `/home/asciisd/mobile-a
 | Files | `push_service.dart` (`PushMessage`, `PushService`, `pushServiceProvider`) is the only Firebase code besides `main.dart`; `push_controller.dart` wires it to the app. No Dart code branches on the platform |
 | Failure | No config file, init failure, refused permission or any error leaves the service null or silent and the app working and signed in |
 | Register | When the account becomes signed in: `token()`, then `PUT /me/push-token`. Again on every token refresh. On an iPhone the first `token()` is often null (Apple's token arrives late); the refresh event registers it |
-| Sign out, 401, account deletion | `deleteToken()` on the phone; on the server the sign-in row (and its `push_token`) is deleted by the logout itself. If the phone was offline, the next account to register from it takes the token. Register and delete run on one future chain so a quick account switch cannot delete the new token |
+| Sign out, 401, account deletion | `deleteToken()` on the phone; on the server the sign-in row (and its `push_token`) is deleted by the logout itself. After a sign-out with no network both calls fail, so the app deletes the token again on its next launch with nobody signed in. Known limit: until that launch (or until another account registers from the phone, or the sign-in expires) the old account's banners can still appear. Register and delete run on one future chain so a quick account switch cannot delete the new token |
 | Wrong account | Ignore a foreground message or tap whose `recipient_id` differs from the signed-in account |
 | Foreground | Refresh badges, notification list and (for messages) inbox. If that chat is open, `poll()` it and show nothing. Otherwise, when the push has a body, show an in-app `SnackBar` with a "View" action. A silent push shows nothing |
 | Tap | Route from `AppNotification.target` (never navigate to the raw `url`); mark read. Moderation has no target: open `${AppConfig.webBaseUrl}/guidelines` |
@@ -73,7 +73,7 @@ Repositories: web `/home/asciisd/sites/sniffpal`, mobile `/home/asciisd/mobile-a
 ## Adding or changing an event
 
 1. Write the server test first, through `$user->notify(...)` with `Http::fake`: `message.notification.body` equals `__($key, $replace, $locale)`, `message.data` carries what the app routes on, and the raw request contains no user-written text. Give each test its own `Http::fake`: a default fake in `beforeEach` answers first and hides a test's failure response.
-2. A new stored notification type is pushed silent with no code change. To make it visible (owner yes first), add its `type` to `SendPushNotification::VISIBLE`.
+2. A new stored notification type is pushed silent with no code change. To make it visible (owner yes first), add its `type` to `SendPushNotification::VISIBLE`; the body needs no code, because the listener translates the payload's own `message_key` and `message_replace`. Steps 3 and 4 apply to silent types too.
 3. Add to the listener's data keys every field `AppNotification.target` reads for that type.
 4. Add the `message_key` to `lang/en.json` and `lang/ar.json`, and add its case to the mobile app's `notifications_screen.dart` with a string in both ARB files (`lib/l10n/app_en.arb`, `app_ar.arb`).
 5. Update `.ai/plans/notifications.md`, the plans and the decisions table.
@@ -87,8 +87,8 @@ Check in order; stop at the first failure.
 3. `php artisan config:show services.fcm`: enabled, project id set, key file present at the credentials path. After any env change: `php artisan config:cache`, then restart the worker.
 4. A worker is running. Horizon defines supervisors only for `production` and `local`: under any other `APP_ENV` it processes nothing.
 5. The recipient has a new `notifications` row. Push is sent in the same job, right after the row is stored.
-6. The `personal_access_tokens` row for that phone's sign-in (a user has one row per signed-in device) has a `push_token` and is younger than one year. If not, check permission and the registration call.
-7. The log has a `FCM` warning with Firebase's status and message: `SENDER_ID_MISMATCH` or 403 means the server key and the app are from different Firebase projects; 404 `UNREGISTERED` means a stale token (already cleared); 401 means a bad or missing key file.
+6. The `personal_access_tokens` row for that phone's sign-in (a user has one row per signed-in device) has a `push_token` and is still valid (the "Who receives" row). If not, check permission and the registration call.
+7. The log has a `FCM` warning with Firebase's status and message: `SENDER_ID_MISMATCH` or 403 means the server key and the app are from different Firebase projects; 404 `UNREGISTERED` means a stale token (already cleared, and not logged); a 404 without it means a wrong `FCM_PROJECT_ID`; 401 means a rejected key. A missing key file is not a warning: it is an exception in the log (`file does not exist`).
 8. Send a Firebase console test message to that token. If the phone shows it, the fault is on the server. If the phone shows nothing, the fault is on the phone: continue below.
 
 **Android only:** notification permission, the `sniffpal_default` channel not muted, battery restrictions, Do Not Disturb.

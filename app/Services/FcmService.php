@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\User;
 use Google\Auth\Credentials\ServiceAccountCredentials;
+use Google\Auth\HttpHandler\HttpHandlerFactory;
+use GuzzleHttp\Client;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -37,7 +39,10 @@ class FcmService
     public function sendToUser(User $user, array $data, ?string $title = null, ?string $body = null, ?string $tag = null): void
     {
         try {
-            if (! config('services.fcm.enabled') || ! $user->isActive()) {
+            $projectId   = config('services.fcm.project_id');
+
+            // No project id is an unfinished setup, not a reason to ask Firebase.
+            if (! config('services.fcm.enabled') || ! $projectId || ! $user->isActive()) {
                 return;
             }
 
@@ -48,7 +53,7 @@ class FcmService
             }
 
             $accessToken = $this->accessToken();
-            $url         = 'https://fcm.googleapis.com/v1/projects/'.config('services.fcm.project_id').'/messages:send';
+            $url         = 'https://fcm.googleapis.com/v1/projects/'.$projectId.'/messages:send';
             $message     = $this->message($data, $title, $body, $tag);
 
             foreach ($phones as $phone) {
@@ -56,9 +61,9 @@ class FcmService
                     ->timeout(5)
                     ->post($url, ['message' => ['token' => $phone->push_token, ...$message]]);
 
-                // 404 is Firebase saying the app was uninstalled or the token rotated.
-                // Any other failure is ours (key, project, outage) and must not wipe tokens.
-                if ($response->notFound()) {
+                // UNREGISTERED is Firebase saying the app was uninstalled or the token rotated.
+                // Any other failure is ours (key, project, URL, outage) and must not wipe tokens.
+                if (in_array('UNREGISTERED', (array) $response->json('error.details.*.errorCode'), true)) {
                     $phone->forceFill(['push_token' => null])->save();
                 } elseif ($response->failed()) {
                     Log::warning('FCM rejected a push', [
@@ -131,7 +136,8 @@ class FcmService
             $path  = (string) config('services.fcm.credentials');
 
             $token = (new ServiceAccountCredentials(self::SCOPE, str_starts_with($path, '/') ? $path : base_path($path)))
-                ->fetchAuthToken();
+                // Bounded like the send itself: an unanswered sign-in must not pin a queue worker.
+                ->fetchAuthToken(HttpHandlerFactory::build(new Client(['timeout' => 5])));
 
             return (string) $token['access_token'];
         });

@@ -132,7 +132,7 @@ test('a phone whose sign-in is past its own expiry receives nothing', function (
 
 test('forgets only the device token Firebase no longer knows', function () {
     Http::fake(fn (Request $request) => $request['message']['token'] === 'fcm-one'
-        ? Http::response(['error' => ['status' => 'NOT_FOUND', 'message' => 'Requested entity was not found.']], 404)
+        ? Http::response(['error' => ['status' => 'NOT_FOUND', 'message' => 'Requested entity was not found.', 'details' => [['errorCode' => 'UNREGISTERED']]]], 404)
         : Http::response(['name' => 'ok']));
     $user = User::factory()->create();
     $gone = phoneFor($user, 'fcm-one');
@@ -171,6 +171,28 @@ test('a connection failure never leaves the service', function () {
 test('a missing key file sends nothing and throws nothing', function () {
     firebaseAccepts();
     Cache::forget('fcm.access_token');
+    $user = User::factory()->create();
+    phoneFor($user);
+
+    app(FcmService::class)->sendToUser($user, ['type' => 'message'], 'SniffPal', 'Hello');
+
+    Http::assertNothingSent();
+});
+
+test('a 404 that is not Firebase reporting a dead token keeps the device token', function () {
+    // What a wrong or unknown project in the URL answers: no UNREGISTERED detail.
+    Http::fake(['fcm.googleapis.com/*' => Http::response(['error' => ['status' => 'NOT_FOUND', 'message' => 'Project not found.']], 404)]);
+    $user  = User::factory()->create();
+    $phone = phoneFor($user);
+
+    app(FcmService::class)->sendToUser($user, ['type' => 'message'], 'SniffPal', 'Hello');
+
+    expect($phone->refresh()->push_token)->toBe('fcm-abc');
+});
+
+test('sends nothing while the Firebase project id is missing', function () {
+    firebaseAccepts();
+    config()->set('services.fcm.project_id', null);
     $user = User::factory()->create();
     phoneFor($user);
 
