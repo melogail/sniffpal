@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\OptionController;
 use App\Http\Controllers\Api\V1\PasswordController;
 use App\Http\Controllers\Api\V1\PetController;
 use App\Http\Controllers\Api\V1\ProfileController;
+use App\Http\Controllers\Api\V1\PushTokenController;
 use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Controllers\Api\V1\TicketController;
@@ -47,9 +48,10 @@ use Illuminate\Support\Facades\Route;
 | `api.v1.me.show` and gates the publish, comment, review and message controls
 | itself; the 403 is the backstop.
 |
-| Every mutating route carries a named limiter (.ai/rules/routes.md). The two
-| that had none to borrow — `verification-notifications` and
-| `password-changes` — are registered in AppServiceProvider beside the rest.
+| Every mutating route carries a named limiter (.ai/rules/routes.md). The
+| three that had none to borrow — `verification-notifications`,
+| `password-changes` and `push-tokens` — are registered in
+| RateLimitServiceProvider beside the rest.
 |
 | Every route is named `api.v1.*`, and no controller method is registered at
 | two URIs, the same discipline as the web file even though Wayfinder never
@@ -159,6 +161,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             ->name('me.update');
 
         Route::get('me/badges', [BadgeController::class, 'show'])->name('me.badges');
+
+        // No web twin: only a phone has a Firebase token to register. Not
+        // behind `verified`, so an unverified account still gets its pushes.
+        Route::put('me/push-token', [PushTokenController::class, 'update'])
+            ->middleware('throttle:push-tokens')
+            ->name('me.push-token.update');
 
         Route::prefix('notifications')->name('notifications.')->group(function (): void {
             Route::get('/', [NotificationController::class, 'index'])->name('index');

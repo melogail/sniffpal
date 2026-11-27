@@ -423,20 +423,26 @@ class RateLimitServiceProvider extends ServiceProvider
         ]);
 
         /*
-         * The two API-only writes that had no limiter to borrow. Both are
-         * keyed on the authenticated caller, because both sit behind
+         * The three API-only writes that had no limiter to borrow. All are
+         * keyed on the authenticated caller, because all sit behind
          * `auth:sanctum`.
          *
          * `verification-notifications` matches the `throttle:6,1` Fortify puts
          * on its own `verification.send` route, named so routes/api.php can
          * carry it like every other limiter here. `password-changes` matches
          * the `throttle:6,1` on `user-password.update` in routes/settings.php
-         * for the same reason.
+         * for the same reason. `push-tokens` guards PUT me/push-token, which
+         * the app fires once per sign-in and per Firebase token rotation; 10
+         * a minute leaves room for a retry loop without letting one caller
+         * hammer the cross-row lookup in RegisterPushToken.
          */
         RateLimiter::for('verification-notifications', fn (Request $request): Limit => Limit::perMinute(6)
             ->by($this->rateLimitKey($request)));
 
         RateLimiter::for('password-changes', fn (Request $request): Limit => Limit::perMinute(6)
+            ->by($this->rateLimitKey($request)));
+
+        RateLimiter::for('push-tokens', fn (Request $request): Limit => Limit::perMinute(10)
             ->by($this->rateLimitKey($request)));
     }
 
