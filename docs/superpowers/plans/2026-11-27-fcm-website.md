@@ -55,7 +55,7 @@ Tasks 1–4 are built and tested without W3–W7.
 2. **Visible push:** new message, comment, reply, ticket reply or close, review, moderation warning or content removal.
 3. **Silent push (data only, no banner):** like, report result. *(new; needs your yes)*
 4. **Never sent:** admin report alerts, account-deactivation mail.
-5. Visible text: title is the app name (`config('app.name')`), body is the existing in-app sentence in the recipient's `preferredLocale()`. No message text, comment text, review text or moderator note.
+5. Visible text: title is the app name (`config('app.name')`), body is the existing in-app sentence in the recipient's `preferredLocale()`. No message text, comment text, review text or moderator note. A ticket push uses its own sentence without the ticket subject (`notifications.ticket_answered_push`, `notifications.ticket_closed_push`; owner, 2026-11-28): the listener prefers `<message_key>_push` when the catalogue has it.
 6. A phone belongs to the account that registered it last.
 7. FCM is off unless `.env` has `FCM_ENABLED=true`. A Firebase failure never breaks the action that caused it.
 8. Mobile polling stays as a fallback.

@@ -462,6 +462,8 @@
     "support.close_ticket_hint": "Closing tells us the answer did the job.",
     "notifications.ticket_answered": "Support replied to your ticket \":subject\"",
     "notifications.ticket_closed": "Your support ticket \":subject\" was closed",
+    "notifications.ticket_answered_push": "Support replied to your ticket",
+    "notifications.ticket_closed_push": "Your support ticket was closed",
     "mail.ticket.greeting": "Hi :name,",
     "mail.ticket.action": "View your ticket",
     "mail.moderation.deactivated.subject": "Your SniffPal account has been deactivated",

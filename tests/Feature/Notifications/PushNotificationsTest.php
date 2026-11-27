@@ -92,12 +92,21 @@ test('a visible push carries the in-app sentence and no user-written text', func
         ];
     }],
     'ticket reply'       => [function (): array {
-        $ticket = Ticket::factory()->answered('private staff reply words')->create();
+        $ticket = Ticket::factory()->answered()->create(['subject' => 'private ticket subject']);
 
         return [
             new TicketRepliedNotification($ticket, $ticket->messages()->latest('id')->first()),
-            __('notifications.ticket_answered', ['subject' => $ticket->subject], 'en'),
-            'private staff reply words',
+            'Support replied to your ticket',
+            'private ticket subject',
+        ];
+    }],
+    'ticket closed'      => [function (): array {
+        $ticket = Ticket::factory()->create(['subject' => 'private ticket subject']);
+
+        return [
+            new TicketRepliedNotification($ticket, null),
+            'Your support ticket was closed',
+            'private ticket subject',
         ];
     }],
     'moderation warning' => [function (): array {
@@ -195,4 +204,17 @@ test('a Firebase outage does not lose the stored notification', function () {
     $recipient->notify(new NewMessageNotification(Message::factory()->create()));
 
     expect($recipient->notifications()->count())->toBe(1);
+});
+
+test('a ticket push is in the reader language and still names no subject', function () {
+    firebaseAcceptsPushes();
+    $recipient = User::factory()->create(['locale' => 'ar']);
+    phoneFor($recipient);
+    $ticket    = Ticket::factory()->create(['subject' => 'private ticket subject']);
+
+    $recipient->notify(new TicketRepliedNotification($ticket, null));
+
+    Http::assertSent(fn (Request $request) => $request['message']['notification']['body'] === __('notifications.ticket_closed_push', [], 'ar')
+        && $request['message']['notification']['body'] !== 'notifications.ticket_closed_push'
+        && ! str_contains($request->body(), 'private ticket subject'));
 });

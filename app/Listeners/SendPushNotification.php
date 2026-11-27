@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\FcmService;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Lang;
 
 /**
  * Turn every stored in-app notification into a push to the member's phones.
@@ -72,11 +73,16 @@ class SendPushNotification
             $replace['name'] = __('notifications.someone', [], $locale);
         }
 
+        // A "<key>_push" sentence, where the catalogue has one, replaces the
+        // in-app sentence on the lock screen (a ticket's omits its subject).
+        $key          = (string) $payload['message_key'];
+        $key          = Lang::has($key.'_push', $locale, false) ? $key.'_push' : $key;
+
         $this->fcm->sendToUser(
             $user,
             $data,
             (string) config('app.name'),
-            (string) __((string) $payload['message_key'], $replace, $locale),
+            (string) __($key, $replace, $locale),
             $type === 'message' ? 'conversation-'.$payload['conversation_id'] : null,
         );
     }

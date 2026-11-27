@@ -462,6 +462,8 @@
     "support.close_ticket_hint": "الإغلاق يخبرنا أن الرد كان كافياً.",
     "notifications.ticket_answered": "رد الدعم على تذكرتك \":subject\"",
     "notifications.ticket_closed": "تم إغلاق تذكرة الدعم \":subject\"",
+    "notifications.ticket_answered_push": "رد الدعم على تذكرتك",
+    "notifications.ticket_closed_push": "تم إغلاق تذكرة الدعم",
     "mail.ticket.greeting": "مرحباً :name،",
     "mail.ticket.action": "عرض تذكرتك",
     "mail.moderation.deactivated.subject": "تم تعطيل حسابك في سنيف بال",
