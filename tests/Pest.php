@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Collection;
+use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
 
 /*
@@ -69,4 +71,16 @@ function applicationRoutes(): Collection
 function routeMiddleware(Route $route): array
 {
     return array_values(array_filter(app('router')->gatherRouteMiddleware($route), 'is_string'));
+}
+
+/**
+ * Sign the user in on a phone that has registered for push: a real Sanctum
+ * row carrying a Firebase token, the way RegisterPushToken leaves it.
+ */
+function phoneFor(User $user, string $token = 'fcm-abc'): PersonalAccessToken
+{
+    return tap(
+        $user->createToken('Pixel')->accessToken,
+        fn (PersonalAccessToken $row) => $row->forceFill(['push_token' => $token])->save(),
+    );
 }

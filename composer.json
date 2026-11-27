@@ -11,6 +11,7 @@
     "require": {
         "php": "^8.4",
         "ebess/advanced-nova-media-library": "^5.2",
+        "google/auth": "^1.55",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/fortify": "^1.37.2",
         "laravel/framework": "^13.17",

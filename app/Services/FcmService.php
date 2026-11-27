@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+use Google\Auth\Credentials\ServiceAccountCredentials;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Laravel\Sanctum\PersonalAccessToken;
+use Throwable;
+
+/**
+ * The only code that talks to Firebase Cloud Messaging (FCM HTTP v1).
+ *
+ * One message shape serves Android and iPhone: Firebase reads the `android`
+ * block for one and the `apns` block for the other. With a title the phone
+ * shows a notification; without one the push is a silent "refresh now" that
+ * only an open app acts on.
+ *
+ * A push is a courtesy on top of the stored notification, so nothing here may
+ * break the action that caused it: every failure is reported and swallowed.
+ */
+class FcmService
+{
+    private const SCOPE           = 'https://www.googleapis.com/auth/firebase.messaging';
+
+    private const ANDROID_CHANNEL = 'sniffpal_default';
+
+    /**
+     * @param  array<string, string>  $data  what the app routes on; FCM accepts string values only
+     * @param  string|null  $title  null sends a silent refresh
+     * @param  string|null  $tag  a newer push with the same tag replaces the older one on the phone
+     */
+    public function sendToUser(User $user, array $data, ?string $title = null, ?string $body = null, ?string $tag = null): void
+    {
+        try {
+            if (! config('services.fcm.enabled') || ! $user->isActive()) {
+                return;
+            }
+
+            $phones      = $this->signedInPhones($user);
+
+            if ($phones->isEmpty()) {
+                return;
+            }
+
+            $accessToken = $this->accessToken();
+            $url         = 'https://fcm.googleapis.com/v1/projects/'.config('services.fcm.project_id').'/messages:send';
+            $message     = $this->message($data, $title, $body, $tag);
+
+            foreach ($phones as $phone) {
+                $response = Http::withToken($accessToken)
+                    ->timeout(5)
+                    ->post($url, ['message' => ['token' => $phone->push_token, ...$message]]);
+
+                // 404 is Firebase saying the app was uninstalled or the token rotated.
+                // Any other failure is ours (key, project, outage) and must not wipe tokens.
+                if ($response->notFound()) {
+                    $phone->forceFill(['push_token' => null])->save();
+                } elseif ($response->failed()) {
+                    Log::warning('FCM rejected a push', [
+                        'status' => $response->status(),
+                        'error'  => $response->json('error.message'),
+                    ]);
+                }
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+    }
+
+    /**
+     * The user's sign-ins that registered a phone and that Sanctum would still
+     * accept, so a phone receives pushes exactly as long as it is signed in.
+     * The daily `sanctum:prune-expired` is housekeeping, not the guard.
+     *
+     * @return Collection<int, PersonalAccessToken>
+     */
+    private function signedInPhones(User $user): Collection
+    {
+        $lifetime = config('sanctum.expiration');
+
+        return $user->tokens()
+            ->whereNotNull('push_token')
+            ->where(fn (Builder $query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->when($lifetime, fn (Builder $query) => $query->where('created_at', '>', now()->subMinutes((int) $lifetime)))
+            ->get();
+    }
+
+    /**
+     * @param  array<string, string>  $data
+     * @return array<string, mixed>
+     */
+    private function message(array $data, ?string $title, ?string $body, ?string $tag): array
+    {
+        if ($title === null) {
+            return [
+                'data' => $data,
+                // Without this block an iPhone never receives a data-only message.
+                'apns' => [
+                    'headers' => ['apns-push-type' => 'background', 'apns-priority' => '5'],
+                    'payload' => ['aps' => ['content-available' => 1]],
+                ],
+            ];
+        }
+
+        return [
+            'data'         => $data,
+            'notification' => ['title' => $title, 'body' => $body],
+            'android'      => [
+                'priority'     => 'high',
+                'notification' => ['channel_id' => self::ANDROID_CHANNEL, ...($tag === null ? [] : ['tag' => $tag])],
+            ],
+            'apns'         => [
+                // An iPhone shows the banner silently unless a sound is named.
+                'payload' => ['aps' => ['sound' => 'default', ...($tag === null ? [] : ['thread-id' => $tag])]],
+                ...($tag === null ? [] : ['headers' => ['apns-collapse-id' => $tag]]),
+            ],
+        ];
+    }
+
+    /**
+     * Google's access tokens last an hour; one is shared by every worker.
+     */
+    private function accessToken(): string
+    {
+        return Cache::remember('fcm.access_token', now()->addMinutes(50), function (): string {
+            $path  = (string) config('services.fcm.credentials');
+
+            $token = (new ServiceAccountCredentials(self::SCOPE, str_starts_with($path, '/') ? $path : base_path($path)))
+                ->fetchAuthToken();
+
+            return (string) $token['access_token'];
+        });
+    }
+}

@@ -43,4 +43,15 @@ return [
         ],
     ],
 
+    /*
+     * Firebase Cloud Messaging: push to the mobile app (App\Services\FcmService).
+     * Off until the Firebase project id and service-account key file exist.
+     * `credentials` is a path, relative to the project root unless absolute.
+     */
+    'fcm'        => [
+        'enabled'     => (bool) env('FCM_ENABLED', false),
+        'project_id'  => env('FCM_PROJECT_ID'),
+        'credentials' => env('FCM_CREDENTIALS', 'storage/app/private/firebase.json'),
+    ],
+
 ];
