@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\ForgetForeignIntendedUrl;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\RememberRegistrationSource;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\UseSanctumGuard;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -96,6 +97,7 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureAccountIsActive::class,
             ForgetForeignIntendedUrl::class,
             SetLocale::class,
+            RememberRegistrationSource::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
         ]);
