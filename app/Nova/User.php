@@ -6,6 +6,8 @@ use App\Concerns\ProfileValidationRules;
 use App\Nova\Actions\DeactivateUser;
 use App\Nova\Actions\DeleteUserAccount;
 use App\Nova\Actions\ReactivateUser;
+use App\Nova\Filters\RegistrationSourceFilter;
+use App\Nova\Lenses\RegistrationSources;
 use App\Nova\Metrics\NewUsers;
 use App\Nova\Policies\UserPolicy;
 use Ebess\AdvancedNovaMediaLibrary\Fields\Images;
@@ -190,6 +192,8 @@ class User extends Resource
 
             new Panel('Activity', $this->activityFields()),
 
+            new Panel('Registration source', $this->registrationSourceFields()),
+
             HasMany::make('Pets', 'pets', Pet::class),
 
             HasMany::make('Comments', 'comments', Comment::class),
@@ -223,6 +227,24 @@ class User extends Resource
             Number::make('Latitude', 'lat')->step(0.00000001)->nullable()->rules($this->latitudeRules()),
             Number::make('Longitude', 'lng')->step(0.00000001)->nullable()->rules($this->longitudeRules()),
             Text::make('Timezone')->nullable()->rules($this->timezoneRules()),
+        ];
+    }
+
+    /**
+     * Where the member registered from. Read-only everywhere: the columns are
+     * written once by Actions\Users\RegisterUser and never again.
+     *
+     * @return array<int, Field>
+     */
+    protected function registrationSourceFields(): array
+    {
+        return [
+            Text::make('Source', 'utm_source')->exceptOnForms()->hideFromIndex(),
+            Text::make('Medium', 'utm_medium')->exceptOnForms()->hideFromIndex(),
+            Text::make('Campaign', 'utm_campaign')->exceptOnForms()->hideFromIndex(),
+            Text::make('Ad', 'utm_content')->exceptOnForms()->hideFromIndex(),
+            Text::make('Term', 'utm_term')->exceptOnForms()->hideFromIndex(),
+            Text::make('Referring site', 'referrer_host')->exceptOnForms()->hideFromIndex(),
         ];
     }
 
@@ -301,7 +323,9 @@ class User extends Resource
      */
     public function filters(NovaRequest $request): array
     {
-        return [];
+        return [
+            new RegistrationSourceFilter,
+        ];
     }
 
     /**
@@ -311,7 +335,9 @@ class User extends Resource
      */
     public function lenses(NovaRequest $request): array
     {
-        return [];
+        return [
+            new RegistrationSources,
+        ];
     }
 
     /**
