@@ -168,7 +168,7 @@ Behaviour of `pushControllerProvider`:
 4. **Wrong account.** A message whose `recipientId` differs from the current account id is ignored everywhere below.
 5. **Foreground message.** Call `badgesRefreshProvider`; `refresh()` `notificationsProvider` and, for type `message`, `inboxProvider`, each only if `ref.exists`. If `ref.exists(threadProvider(conversationId))`, that chat is open: call its `poll()` and stop. Otherwise, when `body` is not null, show a `SnackBar` through `rootMessengerKey` with the body and a `pushView` action that runs step 6.
 6. **Tap** (`opened`, `initial()`, the banner action). `router.push(notification.target.route)` when there is a target; type `moderation` opens `${AppConfig.webBaseUrl}/guidelines` externally, as the notifications screen does; then `markRead(notification.id)` and `badgesRefreshProvider`.
-7. **Cold start.** Await `authControllerProvider.future` (ignoring its error) before handling `initial()` once.
+7. **Cold start.** Await `authControllerProvider.future` (ignoring its error) before handling `initial()` once. A launch message whose `notification_id` equals `AppPreferences.openedPushId` is skipped, and the id is stored when one is opened: Android hands the same message over again whenever the task is reopened.
 8. Cancel the three stream subscriptions in `ref.onDispose`, registered before any await.
 
 - [x] **Step 1: Write the failing widget tests** with `pumpApp(tester, api: api, token: 'tok', push: push)`, ending each with `unmountApp`.
@@ -244,6 +244,23 @@ Fixed values:
 | iPhone: two messages in one chat, app closed | One notification, replaced |
 | iPhone: message or like, app open | Banner for the message, none for the like; badges update at once |
 | iPhone: sign out, then send a message | Nothing arrives |
+
+**Results on the Samsung SM-N975U (Android 12), 2026-11-28, debug build over `adb reverse`, events sent through the API as a second account:**
+
+| Check | Result |
+| --- | --- |
+| Message, app open on another screen | Pass: banner "John Doe sent you a message" with View; Messages and Alerts badges updated at once |
+| Message, app in background | Pass: title SniffPal, the sentence only, channel `sniffpal_default`, tag `conversation-1` |
+| Two messages in one chat | Pass: second arrival replaced the first (same notification key) |
+| Message, app closed (process ended, also after a swipe from recents) | Pass: Firebase started the app and the notification showed |
+| Tap, app in background and from closed | Pass: opened the chat, marked the notification read; never the login screen |
+| Message while that chat is open | Pass: appeared in the thread within a second, no banner, no notification |
+| Like, app open / in background | Pass: Alerts badge went up at once, no banner / nothing shown |
+| Comment, app in background | Pass: notification without the comment text; tap opened the listing |
+| Sign out, then send a message | Pass: server holds no phone for the account, nothing arrived |
+| Reopen from the launcher after a notification started the app | **Failed, fixed** (`c4cd225`): the old chat reopened; verified fixed on the phone |
+| One of ten pushes | **Lost** to a DNS timeout on the development machine; the server now retries a failed connection once |
+| Not run | Review, ticket reply, moderation warning, password change on the website, Arabic account, any iPhone row |
 
 - [ ] **Step 4:** If a push does not arrive, follow "A push did not arrive" in `.claude/skills/sniffpal-push-notifications/SKILL.md` in the website repository.
 - [ ] **Step 5:** Open the pull request.

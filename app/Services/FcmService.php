@@ -8,6 +8,7 @@ use Google\Auth\HttpHandler\HttpHandlerFactory;
 use GuzzleHttp\Client;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -59,6 +60,9 @@ class FcmService
             foreach ($phones as $phone) {
                 $response = Http::withToken($accessToken)
                     ->timeout(5)
+                    // One more try when the connection itself fails (DNS, reset). An answer
+                    // from Firebase, good or bad, is final.
+                    ->retry(2, 200, fn (Throwable $exception): bool => $exception instanceof ConnectionException, throw: false)
                     ->post($url, ['message' => ['token' => $phone->push_token, ...$message]]);
 
                 // UNREGISTERED is Firebase saying the app was uninstalled or the token rotated.

@@ -43,7 +43,7 @@ Repositories: web `/home/asciisd/sites/sniffpal`, mobile `/home/asciisd/mobile-a
 | Registering | `Actions/Notifications/RegisterPushToken` nulls the same token on every other row first: a phone belongs to the last account |
 | Package | `google/auth` only (signs the server in to Google). The send is one `Http` call to FCM HTTP v1. Do not add a Firebase SDK or notification-channel package |
 | Config | `services.fcm.enabled` / `project_id` / `credentials` from `FCM_ENABLED`, `FCM_PROJECT_ID`, `FCM_CREDENTIALS`; key file at `storage/app/private/firebase.json` (git-ignored, never committed) |
-| `FcmService::sendToUser` | `(User $user, array $data, ?string $title = null, ?string $body = null, ?string $tag = null): void`. Never throws: a Firebase fault must not break the action that caused it |
+| `FcmService::sendToUser` | `(User $user, array $data, ?string $title = null, ?string $body = null, ?string $tag = null): void`. Never throws: a Firebase fault must not break the action that caused it. A failed connection (DNS, reset) is tried once more; an answer from Firebase is never retried |
 | Who receives | Decided in `FcmService`'s token query: `isActive()` user; rows with a `push_token` whose `expires_at` is null or future and whose `created_at` is newer than `config('sanctum.expiration')` minutes (today 525600 = one year; when that config is null only `expires_at` applies). This is the same test Sanctum applies to the bearer token, so a phone that can no longer call the API can no longer receive. The daily prune is not the guard |
 | Listener | Not queued: it runs inside the queued notification job, right after the row is stored. Acts on channel `database` and a `User` only. Visible types are its `VISIBLE` list (`message`, `comment`, `review`, `ticket`, `moderation`); every other type goes out silent. The push body is built here: the payload's `message_key`, or `<message_key>_push` when `lang/*.json` has that key (tickets use it to drop the subject) |
 | Language | `__($key, $replace, $notifiable->preferredLocale())`. Always pass the third argument. `toArray()` keeps keys, never rendered text |
@@ -65,7 +65,7 @@ Repositories: web `/home/asciisd/sites/sniffpal`, mobile `/home/asciisd/mobile-a
 | Wrong account | Ignore a foreground message or tap whose `recipient_id` differs from the signed-in account |
 | Foreground | Refresh badges, notification list and (for messages) inbox. If that chat is open, `poll()` it and show nothing. Otherwise, when the push has a body, show an in-app `SnackBar` with a "View" action. A silent push shows nothing |
 | Tap | Route from `AppNotification.target` (never navigate to the raw `url`); mark read. Moderation has no target: open `${AppConfig.webBaseUrl}/guidelines` |
-| Cold start | Hold the tap until sign-in has loaded |
+| Cold start | Hold the tap until sign-in has loaded. Open a launch message once only: Android hands the same one over again each time the app is reopened, so its `notification_id` is remembered in preferences (`petconnect.opened_push`) |
 | Android | Channel `sniffpal_default` (high) created in `MainActivity`; white `ic_notification`; `POST_NOTIFICATIONS`; Google services Gradle plugin applied only when `android/app/google-services.json` exists |
 | iOS | Bundle ID `com.asciisd.sniffpal`; iOS 15.0 minimum (project and `ios/Podfile`); `Runner.entitlements` with `aps-environment`; `UIBackgroundModes` → `remote-notification` in `Info.plist`; `ios/Runner/GoogleService-Info.plist` added to the Runner target in Xcode. `AppDelegate.swift` is not edited |
 | Apple side (owner) | Paid Apple Developer membership (a free Apple ID cannot sign the push capability), an APNs authentication key (`.p8`) uploaded in Firebase → Project settings → Cloud Messaging, a Team chosen in Xcode. A Mac is required; the iPhone build has not been verified until someone runs it there |
@@ -89,7 +89,8 @@ Check in order; stop at the first failure.
 5. The recipient has a new `notifications` row. Push is sent in the same job, right after the row is stored.
 6. The `personal_access_tokens` row for that phone's sign-in (a user has one row per signed-in device) has a `push_token` and is still valid (the "Who receives" row). If not, check permission and the registration call.
 7. The log has a `FCM` warning with Firebase's status and message: `SENDER_ID_MISMATCH` or 403 means the server key and the app are from different Firebase projects; 404 `UNREGISTERED` means a stale token (already cleared, and not logged); a 404 without it means a wrong `FCM_PROJECT_ID`; 401 means a rejected key. A missing key file is not a warning: it is an exception in the log (`file does not exist`).
-8. Send a Firebase console test message to that token. If the phone shows it, the fault is on the server. If the phone shows nothing, the fault is on the phone: continue below.
+8. On Android, `adb shell dumpsys package com.asciisd.sniffpal | grep stopped=` must say `false`: a force-stopped app receives nothing until it is opened again. `adb shell dumpsys notification --noredact` lists what the phone is showing, and `adb logcat -b events | grep notification_` shows each arrival and tap.
+9. Send a Firebase console test message to that token. If the phone shows it, the fault is on the server. If the phone shows nothing, the fault is on the phone: continue below.
 
 **Android only:** notification permission, the `sniffpal_default` channel not muted, battery restrictions, Do Not Disturb.
 

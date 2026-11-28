@@ -200,3 +200,35 @@ test('sends nothing while the Firebase project id is missing', function () {
 
     Http::assertNothingSent();
 });
+
+test('a dropped connection is tried once more before the push is given up', function () {
+    $attempts = 0;
+    Http::fake(function () use (&$attempts) {
+        $attempts++;
+
+        return $attempts === 1
+            ? throw new ConnectionException('Resolving timed out')
+            : Http::response(['name' => 'ok']);
+    });
+    $user     = User::factory()->create();
+    phoneFor($user);
+
+    app(FcmService::class)->sendToUser($user, ['type' => 'message'], 'SniffPal', 'Hello');
+
+    expect($attempts)->toBe(2);
+});
+
+test('an answer from Firebase is never retried', function () {
+    $attempts = 0;
+    Http::fake(function () use (&$attempts) {
+        $attempts++;
+
+        return Http::response(['error' => ['message' => 'nope']], 500);
+    });
+    $user     = User::factory()->create();
+    phoneFor($user);
+
+    app(FcmService::class)->sendToUser($user, ['type' => 'message'], 'SniffPal', 'Hello');
+
+    expect($attempts)->toBe(1);
+});
