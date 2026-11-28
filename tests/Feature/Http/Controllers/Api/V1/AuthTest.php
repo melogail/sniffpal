@@ -66,6 +66,40 @@ describe('register', function () {
             'password_confirmation' => 'password',
         ])->assertInvalid(['device_name']);
     });
+
+    test('saves the source the app sends with the registration', function () {
+        $this->postJson(route('api.v1.auth.register'), [
+            'name'                  => 'Sara',
+            'email'                 => 'sara@example.com',
+            'password'              => 'password',
+            'password_confirmation' => 'password',
+            'device_name'           => 'Pixel 9',
+            'utm_source'            => 'Google-Play',
+            'utm_medium'            => 'Organic',
+        ])->assertCreated();
+
+        expect(User::query()->where('email', 'sara@example.com')->firstOrFail())
+            ->utm_source->toBe('google-play')
+            ->utm_medium->toBe('organic');
+    });
+
+    test('returns 201 and drops a source value it cannot use', function () {
+        $this->postJson(route('api.v1.auth.register'), [
+            'name'                  => 'Sara',
+            'email'                 => 'sara@example.com',
+            'password'              => 'password',
+            'password_confirmation' => 'password',
+            'device_name'           => 'Pixel 9',
+            'utm_source'            => ['not', 'text'],
+            'utm_campaign'          => str_repeat('a', 300),
+            'referrer_host'         => 'evil.example',
+        ])->assertCreated();
+
+        expect(User::query()->where('email', 'sara@example.com')->firstOrFail())
+            ->utm_source->toBeNull()
+            ->utm_campaign->toBe(str_repeat('a', 255))
+            ->referrer_host->toBeNull();
+    });
 });
 
 describe('login', function () {

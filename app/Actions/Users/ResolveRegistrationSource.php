@@ -40,6 +40,31 @@ class ResolveRegistrationSource
     private const CLICK_IDS     = ['fbclid' => 'facebook', 'gclid' => 'google'];
 
     /**
+     * The source to store on an account being registered.
+     *
+     * The mobile app has no cookie and sends the tags with the registration
+     * itself (`$input`); the website's visitor carries them in the cookie.
+     * Input wins when it holds a usable tag. A cookie that does not decode to
+     * an object is no source, not an error.
+     *
+     * @param  array<array-key, mixed>  $input
+     * @return array<string, string>
+     */
+    public function handle(array $input, Request $request): array
+    {
+        $fromInput = $this->clean(Arr::only($input, self::TAGS));
+
+        if ($fromInput !== []) {
+            return $fromInput;
+        }
+
+        $cookie    = $request->cookie(self::COOKIE);
+        $decoded   = is_string($cookie) ? json_decode($cookie, true) : null;
+
+        return is_array($decoded) ? $this->clean($decoded) : [];
+    }
+
+    /**
      * Keep the known keys whose value is usable text: trimmed, lower-cased so
      * `Facebook` and `facebook` are one row in the report, and cut to the
      * column's 255 characters.

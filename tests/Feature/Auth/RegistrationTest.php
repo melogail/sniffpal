@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Users\ResolveRegistrationSource;
 use App\Models\User;
 use Laravel\Fortify\Features;
 
@@ -35,3 +36,52 @@ test('new users can register', function () {
     $this->assertAuthenticated();
     $response->assertRedirect(route('home', absolute: false));
 });
+
+/**
+ * @return array<string, string>
+ */
+function registrationForm(string $email): array
+{
+    return [
+        'name'                  => 'Test User',
+        'email'                 => $email,
+        'password'              => 'password',
+        'password_confirmation' => 'password',
+    ];
+}
+
+test('registration saves where the visitor came from and forgets the cookie', function () {
+    $cookie   = $this->get('/?utm_source=facebook&utm_campaign=launch&utm_content=ad-3')
+        ->getCookie(ResolveRegistrationSource::COOKIE);
+
+    $response = $this->withCookie(ResolveRegistrationSource::COOKIE, (string) $cookie->getValue())
+        ->post(route('register.store'), registrationForm('from-facebook@example.com'));
+
+    $response->assertCookieExpired(ResolveRegistrationSource::COOKIE);
+    expect(User::where('email', 'from-facebook@example.com')->firstOrFail())
+        ->utm_source->toBe('facebook')
+        ->utm_campaign->toBe('launch')
+        ->utm_content->toBe('ad-3')
+        ->utm_medium->toBeNull()
+        ->referrer_host->toBeNull();
+});
+
+test('registration without a remembered source saves none', function () {
+    $this->post(route('register.store'), registrationForm('direct@example.com'));
+
+    expect(User::where('email', 'direct@example.com')->firstOrFail()->only([...ResolveRegistrationSource::TAGS, ResolveRegistrationSource::REFERRER]))
+        ->each->toBeNull();
+});
+
+test('registration succeeds with a damaged source cookie', function (string $cookie) {
+    $this->withCookie(ResolveRegistrationSource::COOKIE, $cookie)
+        ->post(route('register.store'), registrationForm('damaged@example.com'));
+
+    $this->assertAuthenticated();
+    expect(User::where('email', 'damaged@example.com')->firstOrFail()->only([...ResolveRegistrationSource::TAGS, ResolveRegistrationSource::REFERRER]))
+        ->each->toBeNull();
+})->with([
+    'not json'      => ['not json'],
+    'not an object' => ['"facebook"'],
+    'nested values' => ['{"utm_source":{"a":"b"},"is_active":"0"}'],
+]);

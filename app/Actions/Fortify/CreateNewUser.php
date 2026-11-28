@@ -3,10 +3,12 @@
 namespace App\Actions\Fortify;
 
 use App\Actions\Users\RegisterUser;
+use App\Actions\Users\ResolveRegistrationSource;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\User;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
@@ -29,7 +31,10 @@ class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules, ProfileValidationRules;
 
-    public function __construct(private readonly RegisterUser $registerUser) {}
+    public function __construct(
+        private readonly RegisterUser $registerUser,
+        private readonly ResolveRegistrationSource $resolveRegistrationSource,
+    ) {}
 
     /**
      * Validate and create a newly registered user.
@@ -43,7 +48,7 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validate();
 
-        return $this->registerUser->handle([
+        $user = $this->registerUser->handle([
             'name'     => $input['name'],
             'email'    => $input['email'],
             'password' => $input['password'],
@@ -51,6 +56,13 @@ class CreateNewUser implements CreatesNewUsers
             // so the account keeps reading in it instead of falling to the `en`
             // model default (measured 2026-11-21: an Arabic sign-up stayed `en`).
             'locale'   => App::getLocale(),
-        ]);
+        ], $this->resolveRegistrationSource->handle($input, request()));
+
+        // Only once the account exists: a failed attempt keeps its source for the retry.
+        if (request()->hasCookie(ResolveRegistrationSource::COOKIE)) {
+            Cookie::queue(Cookie::forget(ResolveRegistrationSource::COOKIE));
+        }
+
+        return $user;
     }
 }
