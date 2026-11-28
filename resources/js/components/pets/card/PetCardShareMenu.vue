@@ -86,6 +86,19 @@ const petUrl = computed(() => {
         : new URL(path, document.baseURI).toString();
 });
 
+/**
+ * The listing URL as shared through one destination, tagged with where it was
+ * shared. WhatsApp tells the site nothing about where a visitor came from, and
+ * Facebook's in-app browser often does not either, so the tag is the only way
+ * a registration that started from a shared listing is not recorded as a
+ * direct visit (App\Http\Middleware\RememberRegistrationSource reads it).
+ */
+function sharedUrl(source: 'facebook' | 'x' | 'whatsapp' | 'link'): string {
+    const separator = petUrl.value.includes('?') ? '&' : '?';
+
+    return `${petUrl.value}${separator}utm_source=${source}&utm_medium=share`;
+}
+
 type Destination = {
     key: string;
     label: string;
@@ -94,7 +107,6 @@ type Destination = {
 };
 
 const destinations = computed<Destination[]>(() => {
-    const url = encodeURIComponent(petUrl.value);
     const text = encodeURIComponent(t('pets.share_text', { name }));
 
     return [
@@ -102,19 +114,19 @@ const destinations = computed<Destination[]>(() => {
             key: 'facebook',
             label: 'Facebook',
             icon: FacebookIcon,
-            href: `https://www.facebook.com/sharer/sharer.php?u=${url}`,
+            href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(sharedUrl('facebook'))}`,
         },
         {
             key: 'x',
             label: 'X',
             icon: XIcon,
-            href: `https://twitter.com/intent/tweet?url=${url}&text=${text}`,
+            href: `https://twitter.com/intent/tweet?url=${encodeURIComponent(sharedUrl('x'))}&text=${text}`,
         },
         {
             key: 'whatsapp',
             label: 'WhatsApp',
             icon: WhatsAppIcon,
-            href: `https://wa.me/?text=${text}%20${url}`,
+            href: `https://wa.me/?text=${text}%20${encodeURIComponent(sharedUrl('whatsapp'))}`,
         },
     ];
 });
@@ -134,7 +146,7 @@ const itemClass = 'size-9 justify-center p-0';
 async function copyLink(): Promise<void> {
     trackEvent('share', { method: 'copy_link', item_id: petSlug });
     try {
-        await navigator.clipboard.writeText(petUrl.value);
+        await navigator.clipboard.writeText(sharedUrl('link'));
         toast.success(t('pets.link_copied', { name }));
     } catch {
         toast.error(t('pets.copy_link_failed'));
