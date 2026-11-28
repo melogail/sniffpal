@@ -28,6 +28,14 @@ class ResolveRegistrationSource
     /** Thirty days, in minutes. */
     public const COOKIE_MINUTES = 43200;
 
+    /**
+     * The most the cookie's JSON may weigh. Encrypted, 700 bytes becomes a
+     * Set-Cookie line of about 1.6 KB (measured), which leaves room beside the session and
+     * XSRF cookies inside nginx's default 4 KB header buffer (the 502 recorded in
+     * bootstrap/app.php) and stays under the 4,096 bytes a browser will store.
+     */
+    private const COOKIE_BYTES  = 700;
+
     public const TAGS           = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
 
     public const REFERRER       = 'referrer_host';
@@ -91,6 +99,28 @@ class ResolveRegistrationSource
         }
 
         return $clean;
+    }
+
+    /**
+     * The cookie's value for a source, never heavier than COOKIE_BYTES.
+     *
+     * Unescaped, so an Arabic campaign name costs two bytes a character and not
+     * the six of a `\uXXXX` escape. Real tags fit as they are; when a link was
+     * built to be huge, the longest value is halved until the whole fits, which
+     * keeps every tag present rather than dropping the cookie.
+     *
+     * @param  array<string, string>  $source
+     */
+    public function encode(array $source): string
+    {
+        $flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES;
+
+        while (strlen($json = (string) json_encode($source, $flags)) > self::COOKIE_BYTES) {
+            $longest          = collect($source)->sortByDesc(fn (string $value): int => strlen($value))->keys()->first();
+            $source[$longest] = mb_substr($source[$longest], 0, intdiv(mb_strlen($source[$longest]), 2));
+        }
+
+        return $json;
     }
 
     /**

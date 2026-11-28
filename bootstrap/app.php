@@ -45,6 +45,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(AuthenticatesRequests::class, DisallowRobots::class);
 
         /*
+         * Same reason, different middleware: a guest who opens a tagged link to
+         * a page that needs an account is redirected by `Authenticate`, and the
+         * source cookie has to be queued before that happens.
+         */
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, RememberRegistrationSource::class);
+
+        /*
          * Order matters here, and the order these are written in is not the
          * order they run in.
          *

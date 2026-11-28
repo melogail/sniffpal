@@ -18,6 +18,11 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Only page views (GET) by visitors who are not signed in count: a signed-in
  * member already has a source, and it never changes after registration.
+ *
+ * bootstrap/app.php sorts this ahead of the auth middleware. Appended to `web`
+ * alone it would run after `Authenticate`, and a tagged link to a page that
+ * needs an account ("list your pet") would be redirected to sign in before
+ * anything was remembered. See .ai/rules/middleware.md.
  */
 class RememberRegistrationSource
 {
@@ -34,7 +39,7 @@ class RememberRegistrationSource
             if ($source !== null) {
                 Cookie::queue(
                     ResolveRegistrationSource::COOKIE,
-                    (string) json_encode($source),
+                    $this->resolveRegistrationSource->encode($source),
                     ResolveRegistrationSource::COOKIE_MINUTES,
                 );
             }

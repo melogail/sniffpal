@@ -99,3 +99,41 @@ it('records nothing for a request that is not a page view', function () {
     $this->post(route('login.store').'?utm_source=facebook', ['email' => 'nobody@example.com', 'password' => 'wrong'])
         ->assertCookieMissing(ResolveRegistrationSource::COOKIE);
 });
+
+it('lets the tags win when the link also carries a click id', function () {
+    $response = $this->get('/?utm_source=facebook&utm_medium=paid&fbclid=abc');
+
+    expect(sourceCookie($response))->toBe(['utm_source' => 'facebook', 'utm_medium' => 'paid']);
+});
+
+it('remembers a tagged link to a page that sends a guest to sign in', function () {
+    $response = $this->get(route('pets.create', ['utm_source' => 'facebook', 'utm_campaign' => 'list-your-pet']));
+
+    $response->assertRedirect(route('login'));
+    expect(sourceCookie($response))->toBe(['utm_source' => 'facebook', 'utm_campaign' => 'list-your-pet']);
+});
+
+it('keeps Arabic tags readable instead of escaping them', function () {
+    $campaign = str_repeat('حملة ', 12).'ديسمبر';
+
+    $response = $this->get('/?utm_source=facebook&utm_campaign='.urlencode($campaign));
+
+    expect(sourceCookie($response))->toBe(['utm_source' => 'facebook', 'utm_campaign' => $campaign]);
+    expect($response->getCookie(ResolveRegistrationSource::COOKIE)->getValue())->toContain('حملة');
+});
+
+it('keeps the cookie small however long the tags are', function (string $character) {
+    $long     = urlencode(str_repeat($character, 300));
+
+    $response = $this->withHeader('Referer', 'https://'.str_repeat('a', 60).'.example.com/')
+        ->get("/?utm_source={$long}&utm_medium={$long}&utm_campaign={$long}&utm_content={$long}&utm_term={$long}");
+
+    $header   = collect($response->headers->all('set-cookie'))
+        ->first(fn (string $line): bool => str_starts_with($line, ResolveRegistrationSource::COOKIE.'='));
+
+    expect(strlen($header))->toBeLessThan(2048)
+        ->and(sourceCookie($response))->toHaveKeys([...ResolveRegistrationSource::TAGS, ResolveRegistrationSource::REFERRER]);
+})->with([
+    'ascii'  => ['a'],
+    'arabic' => ['ح'],
+]);
