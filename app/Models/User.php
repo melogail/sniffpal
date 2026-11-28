@@ -59,6 +59,12 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * @property string|float|null $lng Uncast decimal(11, 8): see $lat, and ProfileFormResource.
  * @property string|null $timezone
  * @property string $locale
+ * @property string|null $utm_source Where the registration came from; set once by Actions\Users\RegisterUser, never fillable.
+ * @property string|null $utm_medium
+ * @property string|null $utm_campaign
+ * @property string|null $utm_content
+ * @property string|null $utm_term
+ * @property string|null $referrer_host
  * @property bool $is_active
  * @property Carbon|null $last_seen_at
  * @property string|null $two_factor_secret

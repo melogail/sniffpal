@@ -65,17 +65,25 @@ use Illuminate\Database\UniqueConstraintViolationException;
 class RegisterUser
 {
     /**
+     * `$source` is where the registration came from (ResolveRegistrationSource).
+     * Its columns are not fillable, so that nothing after this call can rewrite
+     * them; this is the one place they are written.
+     *
      * @param  array{name: string, email: string, password: string}  $attributes
+     * @param  array<string, string>  $source
      *
      * @throws MediaDirectoryUnavailable When every draw collided.
      */
-    public function handle(array $attributes): User
+    public function handle(array $attributes, array $source = []): User
     {
         $attempts = max(1, (int) config('sniffpal.profiles.media_directory_attempts', 3));
 
         for ($attempt = 1; $attempt <= $attempts; $attempt++) {
             try {
-                return User::create($attributes);
+                $user = (new User($attributes))->forceFill($source);
+                $user->save();
+
+                return $user;
             } catch (UniqueConstraintViolationException $exception) {
                 if (! $this->isMediaDirectoryCollision($exception)) {
                     throw $exception;
