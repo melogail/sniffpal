@@ -59,9 +59,6 @@ class RegistrationSources extends Lens
     /**
      * The default order is busiest source first; the remaining columns only
      * make that order repeatable when two sources tie.
-     *
-     * @param  Builder<User>  $query
-     * @return Builder<User>
      */
     public static function query(LensRequest $request, Builder $query): Builder
     {
