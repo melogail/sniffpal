@@ -86,16 +86,13 @@ class Campaign extends Resource
             Number::make('Links', 'links_count')->exceptOnForms(),
 
             Number::make('Clicks', fn (): int => (int) $this->resource->clicks_total)
-                ->exceptOnForms()
-                ->help('Taps, not people. Preview robots are left out.'),
+                ->exceptOnForms(),
 
             Number::make('Registered', 'registered_count')
-                ->exceptOnForms()
-                ->help('Website registrations within 30 days of the tap. The last tagged link a person tapped gets the credit. App registrations are not counted.'),
+                ->exceptOnForms(),
 
             Number::make('Listings', 'listings_count')
-                ->exceptOnForms()
-                ->help('Listings posted by those members, including ones they later deleted.'),
+                ->exceptOnForms(),
 
             HasMany::make('Short links', 'shortLinks', ShortLink::class),
 
@@ -117,7 +114,7 @@ class Campaign extends Resource
                     (int) $this->resource->registered_count,
                     (int) $this->resource->listings_count,
                 ))->onlyOnDetail(),
-            ]),
+            ])->help(ShortLink::RESULTS_HELP),
         ];
     }
 

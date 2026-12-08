@@ -4,6 +4,7 @@ use App\Models\Admin;
 use App\Models\Campaign;
 use App\Models\ShortLink;
 use App\Models\User;
+use App\Nova\Filters\ShortLinkChannelFilter;
 use App\Nova\Filters\ShortLinkTypeFilter;
 use Illuminate\Support\Collection;
 
@@ -53,6 +54,26 @@ test('the detail page offers the full tagged address and can copy it', function 
 
     expect($field['value'])->toBe('https://sniffpal.example/?utm_source=facebook&utm_medium=page&utm_campaign=launch-dec&utm_content=launch')
         ->and($field['copyable'])->toBeTrue();
+});
+
+test('the detail page explains the numbers and the paid-ad fallback in panel help', function () {
+    seedMarketingResults();
+    $link   = ShortLink::where('code', 'launch')->firstOrFail();
+
+    $panels = collect($this->getJson("/nova-api/short-links/{$link->getKey()}")->assertOk()->json('panels'))->pluck('helpText', 'name');
+
+    expect($panels['Results'])->toContain('Preview robots are left out', 'last tagged link', 'later deleted')
+        ->and($panels['Tagged address'])->toContain('if Meta refuses the short address');
+});
+
+test('the channel filter narrows the list and is the only Channel filter', function () {
+    seedMarketingResults();
+
+    $rows    = novaRows($this->getJson('/nova-api/short-links?filters='.novaFilter(ShortLinkChannelFilter::class, 'facebook_ad'))->assertOk());
+    $filters = collect($this->getJson('/nova-api/short-links/filters')->assertOk()->json())->where('name', 'Channel');
+
+    expect(collect($rows)->pluck('Name')->all())->toBe(['ad-dog-1'])
+        ->and($filters)->toHaveCount(1);
 });
 
 test('a name must be lower-case letters, digits and hyphens', function (string $code) {

@@ -39,39 +39,41 @@ class ShortLink extends Resource
 {
     use MarketingValidationRules;
 
+    public const RESULTS_HELP = 'Clicks: taps, not people. Preview robots are left out. Registered: website registrations within 30 days of the tap. The last tagged link a person tapped gets the credit. App registrations are not counted. Listings: listings posted by those members, including ones they later deleted.';
+
     /**
      * The model the resource corresponds to.
      *
      * @var class-string<\App\Models\ShortLink>
      */
-    public static $model  = \App\Models\ShortLink::class;
+    public static $model      = \App\Models\ShortLink::class;
 
     /**
      * The Nova-only policy the resource corresponds to.
      *
      * @var class-string<ShortLinkPolicy>
      */
-    public static $policy = ShortLinkPolicy::class;
+    public static $policy     = ShortLinkPolicy::class;
 
     /**
      * @var string
      */
-    public static $title  = 'code';
+    public static $title      = 'code';
 
     /**
      * @var string
      */
-    public static $group  = 'Marketing';
+    public static $group      = 'Marketing';
 
     /**
      * @var array<int, string>
      */
-    public static $with   = ['campaign'];
+    public static $with       = ['campaign'];
 
     /**
      * @var array<int, string>
      */
-    public static $search = ['code', 'note'];
+    public static $search     = ['code', 'note'];
 
     /**
      * Get the fields displayed by the resource.
@@ -101,7 +103,6 @@ class ShortLink extends Resource
                 ->options(array_column(ShortLinkChannel::options(), 'label', 'value'))
                 ->displayUsingLabels()
                 ->rules('required', Rule::enum(ShortLinkChannel::class))
-                ->filterable()
                 ->hideWhenUpdating(),
 
             Text::make('Type', fn (): string => $this->resource->channel->typeLabel())
@@ -113,22 +114,31 @@ class ShortLink extends Resource
                 ->hideWhenUpdating(),
 
             Number::make('Clicks')
-                ->exceptOnForms()
-                ->sortable()
-                ->help('Taps, not people. Preview robots are left out.'),
+                ->onlyOnIndex()
+                ->sortable(),
 
             Number::make('Registered', fn (): int => (int) $this->resource->registered_count)
-                ->exceptOnForms()
-                ->help('Website registrations within 30 days of the tap. The last tagged link a person tapped gets the credit. App registrations are not counted.'),
+                ->onlyOnIndex(),
 
             Number::make('Listings', fn (): int => (int) $this->resource->listings_count)
-                ->exceptOnForms()
-                ->help('Listings posted by those members, including ones they later deleted.'),
+                ->onlyOnIndex(),
 
-            Text::make('Full tagged address', fn (): string => $this->resource->taggedUrl())
-                ->onlyOnDetail()
-                ->copyable()
-                ->help('Use this in a paid ad if Meta refuses the short address. Registered and Listings still count; Clicks for that ad then come from Ads Manager.'),
+            Panel::make('Results', [
+                Number::make('Clicks')
+                    ->onlyOnDetail(),
+
+                Number::make('Registered', fn (): int => (int) $this->resource->registered_count)
+                    ->onlyOnDetail(),
+
+                Number::make('Listings', fn (): int => (int) $this->resource->listings_count)
+                    ->onlyOnDetail(),
+            ])->help(self::RESULTS_HELP),
+
+            Panel::make('Tagged address', [
+                Text::make('Full tagged address', fn (): string => $this->resource->taggedUrl())
+                    ->onlyOnDetail()
+                    ->copyable(),
+            ])->help('Use this in a paid ad if Meta refuses the short address. Registered and Listings still count; Clicks for that ad then come from Ads Manager.'),
 
             Text::make('Note')
                 ->nullable()

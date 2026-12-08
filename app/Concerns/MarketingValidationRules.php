@@ -2,6 +2,8 @@
 
 namespace App\Concerns;
 
+use App\Models\ShortLink;
+use Closure;
 use Illuminate\Validation\Rules\Unique;
 
 /**
@@ -23,10 +25,13 @@ trait MarketingValidationRules
     /**
      * An on-site path that is not itself a short link.
      *
-     * @return array<int, string>
+     * @return array<int, mixed>
      */
     protected function destinationRules(): array
     {
-        return ['required', 'string', 'max:255', 'regex:#^/(?![/\\\\])\S*$#', 'not_regex:#^/go(/|\?|$)#i'];
+        return [
+            'required', 'string', 'max:255',
+            fn (string $attribute, mixed $value, Closure $fail) => ShortLink::isOnSitePath((string) $value) || $fail('validation.regex'),
+        ];
     }
 }

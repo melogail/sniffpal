@@ -118,9 +118,7 @@ class ShortLink extends Model
      */
     public function target(array $carried = []): string
     {
-        $destination = preg_match('#^/(?![/\\\\])\S*$#', $this->destination) && ! preg_match('#^/go(/|\?|$)#i', $this->destination)
-            ? $this->destination
-            : '/';
+        $destination = self::isOnSitePath($this->destination) ? $this->destination : '/';
 
         $parts       = parse_url($destination);
         parse_str($parts['query'] ?? '', $own);
@@ -129,6 +127,17 @@ class ShortLink extends Model
         $query       = array_merge($withoutUtm($carried), $withoutUtm($own), $this->tags());
 
         return ($parts['path'] ?? '/').'?'.http_build_query($query).(isset($parts['fragment']) ? '#'.$parts['fragment'] : '');
+    }
+
+    /**
+     * An on-site path that is not itself a short link, read as written and as
+     * the browser will decode it (`/%67o/x` is `/go/x`). The one definition
+     * behind the form rule and the tap-time guard.
+     */
+    public static function isOnSitePath(string $destination): bool
+    {
+        return preg_match('~^/(?![/\\\\])\S*\z~', $destination) === 1
+            && preg_match('~^/go(/|\?|#|\z)~i', rawurldecode($destination)) !== 1;
     }
 
     public function shortUrl(): string

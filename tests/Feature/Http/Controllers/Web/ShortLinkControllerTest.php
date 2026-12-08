@@ -69,6 +69,10 @@ test('preview robots are forwarded and not counted', function (string $agent) {
     'telegram' => 'TelegramBot (like TwitterBot)',
     'google'   => 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
     'curl'     => 'curl/8.5.0',
+    'okhttp'   => 'okhttp/4.12.0',
+    'go'       => 'Go-http-client/2.0',
+    'axios'    => 'axios/1.7.2',
+    'java'     => 'Java/17.0.9',
     'empty'    => '',
 ]);
 
@@ -88,13 +92,15 @@ test('a HEAD request is forwarded and not counted', function () {
     expect($this->link->fresh()->clicks)->toBe(0);
 });
 
-test('a browser prefetch is forwarded and not counted', function (string $header, string $value) {
-    $this->withHeader($header, $value)->get('/go/launch')->assertRedirect(TAGGED_HOME);
+test('a browser prefetch is forwarded and not counted', function (string $header, string $value, string $agent = 'Mozilla/5.0 (X11; Linux x86_64) Chrome/131.0.0.0 Safari/537.36') {
+    $this->withHeaders([$header => $value, 'User-Agent' => $agent])->get('/go/launch')->assertRedirect(TAGGED_HOME);
 
     expect($this->link->fresh()->clicks)->toBe(0);
 })->with([
     'sec-purpose' => ['Sec-Purpose', 'prefetch;prerender'],
     'purpose'     => ['Purpose', 'prefetch'],
+    'x-purpose'   => ['X-Purpose', 'preview', 'Mozilla/5.0 (Linux; Android 14; SM-A546B) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/489.0.0.0;]'],
+    'x-moz'       => ['X-Moz', 'prefetch'],
 ]);
 
 test('past the cap a tap is forwarded and not counted', function () {

@@ -8,6 +8,10 @@ use App\Contracts\HasLabel;
 /**
  * Where a marketing short link is posted. Each channel fixes the `utm_source`
  * and `utm_medium` the link forwards with; a `paid` medium marks a paid ad.
+ *
+ * Cases are only ever added, never renamed or removed: a stored value with no
+ * case makes every tap on that channel's links fail, because the cast throws
+ * before the forward.
  */
 enum ShortLinkChannel: string implements HasLabel
 {

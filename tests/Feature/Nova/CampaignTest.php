@@ -33,6 +33,15 @@ test('the campaign page splits regular posts and paid ads', function () {
     ]);
 });
 
+test('the campaign page explains the numbers in panel help', function () {
+    seedMarketingResults();
+    $campaign = Campaign::where('tag', 'launch-dec')->firstOrFail();
+
+    $help     = collect($this->getJson("/nova-api/campaigns/{$campaign->getKey()}")->assertOk()->json('panels'))->pluck('helpText', 'name');
+
+    expect($help['Results by type'])->toContain('Preview robots are left out', 'last tagged link', 'later deleted');
+});
+
 test('a tag must be lower-case letters, digits and hyphens', function (string $tag) {
     $this->postJson('/nova-api/campaigns', ['name' => 'Launch', 'tag' => $tag])
         ->assertUnprocessable()

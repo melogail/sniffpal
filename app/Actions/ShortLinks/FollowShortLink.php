@@ -20,7 +20,7 @@ use App\Models\ShortLink;
  */
 class FollowShortLink
 {
-    private const ROBOT_AGENT = '/bot|crawl|spider|preview|facebookexternalhit|facebookcatalog|meta-external|whatsapp|slack|discord|skype|curl|wget|python-requests|headless/i';
+    private const ROBOT_AGENT = '/bot|crawl|spider|preview|facebookexternalhit|facebookcatalog|meta-external|whatsapp|slack|discord|skype|curl|wget|python-requests|okhttp|go-http-client|axios|java\/|headless/i';
 
     /**
      * @param  array<string, mixed>  $carried

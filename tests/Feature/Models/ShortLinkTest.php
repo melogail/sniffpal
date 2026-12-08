@@ -36,7 +36,7 @@ test('a stored destination that is not an on-site path forwards to the home page
     $link = ShortLink::factory()->create(['code' => 'tips-12', 'destination' => $destination]);
 
     expect($link->target())->toBe('/?utm_source=facebook&utm_medium=page&utm_content=tips-12');
-})->with(['//evil.example/x', 'https://evil.example', '/\\evil.example', 'pets', '/go/other']);
+})->with(['//evil.example/x', 'https://evil.example', '/\\evil.example', 'pets', '/go/other', '/%67o/x', '/go%2Fother']);
 
 test('addresses shown to the owner are built on the main site, whatever host asked', function () {
     config(['app.url' => 'https://sniffpal.example/']);
@@ -73,6 +73,7 @@ test('the form rules accept what the factories make and refuse the rest', functi
     ['destination', 'pets', false], ['destination', '//evil.example', false], ['destination', 'https://evil.example', false],
     ['destination', '/\\evil.example', false], ['destination', '/go/other', false], ['destination', '/go', false],
     ['destination', '/'.str_repeat('a', 255), false],
+    ['destination', "/pets\n", false], ['destination', '/go%2Fother', false], ['destination', '/%67o/x', false],
 ]);
 
 test('a duplicate link name or campaign tag fails its unique rule', function () {

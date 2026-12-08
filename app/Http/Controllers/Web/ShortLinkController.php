@@ -23,7 +23,9 @@ class ShortLinkController extends Controller
 {
     public function show(Request $request, FollowShortLink $follow): RedirectResponse
     {
-        $prefetch = str_contains(strtolower($request->header('Sec-Purpose', '').$request->header('Purpose', '')), 'prefetch');
+        $prefetch = str_contains(strtolower($request->header('Sec-Purpose', '').$request->header('Purpose', '')), 'prefetch')
+            || str_contains(strtolower((string) $request->header('X-Purpose')), 'preview')
+            || strtolower((string) $request->header('X-Moz')) === 'prefetch';
 
         return $this->forward($request, $follow, $request->isMethod('GET') && ! $prefetch);
     }
