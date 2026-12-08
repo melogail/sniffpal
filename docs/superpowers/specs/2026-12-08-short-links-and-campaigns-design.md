@@ -195,19 +195,29 @@ users share one address behind their carrier, so refusing the request would turn
 real ad taps into error pages.
 
 The cap needs to recognise an address for a short while. It keeps a hashed
-counter in the cache that expires by itself; nothing about the visitor reaches
-the database.
+counter in the cache that expires by itself. The click counter itself keeps
+nothing about the visitor. Where the cache or the sessions use the database
+driver (as on the development site), that hashed counter and the visitor's
+ordinary session row (address and browser, written for every page view on the
+site, not only this one) are rows in the database; both expire by themselves.
 
 `.ai/rules/controllers.md` says a GET never writes, because Inertia prefetches
 links on hover. This forward is a recorded exception, like the listing view
 counter: the write is the whole purpose, it cannot move to a POST (the visitor
 arrives from another site), and no link inside the app points at `/go/…`, so
 nothing prefetches it. Taps announced by a browser as a prefetch, and HEAD
-requests, are forwarded and not counted.
+requests, are forwarded and not counted. A prefetch is a request whose
+`Sec-Purpose` or `Purpose` header contains `prefetch`, whose `X-Purpose` header
+contains `preview` (what Facebook's in-app browser is reported to send when a
+post scrolls into view; third-party reports, not Meta's documentation), or
+whose `X-Moz` header is `prefetch`.
 
-The existing `RememberRegistrationSource` middleware also runs on `/go/…`. That
-is harmless: whatever it remembers there is replaced a moment later by the
-tagged page the visitor is forwarded to (a tagged link always wins).
+The existing `RememberRegistrationSource` middleware also runs on `/go/…`. For
+a known link that is harmless: whatever it remembers there is replaced a moment
+later by the tagged page the visitor is forwarded to (a tagged link always
+wins). For an unknown name the forward goes to the untagged home page, so UTM
+tags in the arriving address stay remembered, exactly as they would after
+opening `/?utm_content=…` directly; nobody gains a new ability.
 
 ### 3. Counting members and listings
 
@@ -226,7 +236,9 @@ A campaign's Registered can be higher than the sum of its links. That is
 intended: an ad tagged directly in Ads Manager with the campaign's tag (no short
 link) still counts toward the campaign.
 
-Limits that the Nova help text must state:
+Limits that Nova must state. They go on the help of a panel on the detail
+page, because Nova shows a field's own help only on forms and these fields are
+never on a form:
 
 - Clicks are taps, not people.
 - Registered counts website registrations within 30 days of the tap, and the

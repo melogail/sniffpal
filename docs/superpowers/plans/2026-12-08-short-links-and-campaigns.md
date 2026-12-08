@@ -16,7 +16,7 @@
 - A tap never answers an error or a 429. Unknown name, counting failure, cap reached, bad stored destination: the visitor is still forwarded to a page on this site.
 - A forward never leaves the site: every target is a path starting with one `/`.
 - Robots get the same forward as people; they are only left out of the count.
-- Nothing about the visitor is stored in the database. The cap's hashed, expiring cache counter is the only trace.
+- The click counter stores nothing about the visitor. The cap's hashed, expiring cache counter and the site's ordinary session row are the only traces; both are database rows where the cache and the sessions use the database driver.
 - Link name and campaign tag: `^[a-z0-9]+(-[a-z0-9]+)*$`, 2 to 40 characters, unique in their table.
 - Channels and their tags, exactly:
 
@@ -242,7 +242,7 @@ Further cases, one test each, same style:
 | preview robots are forwarded and not counted (dataset: `facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)`, `meta-externalagent/1.1`, `WhatsApp/2.23.20.0 A`, `TelegramBot (like TwitterBot)`, `Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)`, `curl/8.5.0`, empty string) | `GET /go/launch` with that agent | redirect `TAGGED_HOME`, clicks 0 |
 | in-app browsers are people (dataset: an iPhone agent containing `[FBAN/FBIOS;FBAV/489.0;…]`, an Android agent containing `FB_IAB/FB4A`, an agent containing `Instagram 359.0`) | `GET /go/launch` | clicks 1 |
 | a HEAD request is forwarded and not counted | `HEAD /go/launch` | status 302, clicks 0 |
-| a browser prefetch is forwarded and not counted (dataset: header `Sec-Purpose: prefetch;prerender`, header `Purpose: prefetch`) | `GET /go/launch` | redirect `TAGGED_HOME`, clicks 0 |
+| a browser prefetch is forwarded and not counted (dataset: header `Sec-Purpose: prefetch;prerender`, header `Purpose: prefetch`, header `X-Purpose: preview` with a Facebook in-app agent, header `X-Moz: prefetch`) | `GET /go/launch` | redirect `TAGGED_HOME`, clicks 0 |
 | past the cap a tap is forwarded and not counted | `GET /go/launch` eleven times | every response redirects to `TAGGED_HOME`; clicks 10 |
 | a failing count never blocks the forward | `ShortLink::updating(fn () => throw new RuntimeException('database is down'))`, then `GET /go/launch` | redirect `TAGGED_HOME` |
 | a tap does not age the link | set `updated_at` to a year ago, `GET /go/launch` | `updated_at` unchanged, clicks 1 |
@@ -264,7 +264,7 @@ bot|crawl|spider|preview|facebookexternalhit|facebookcatalog|meta-external|whats
 
 - [ ] **Step 4: Controller, limiter, route**
 
-`$counts` in `show()` is: the method is GET, and neither the `Sec-Purpose` nor the `Purpose` header contains `prefetch`. The code comes from `$request->route('code')`. Answer with `redirect()->to($path, 302, ['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex'])`.
+`$counts` in `show()` is: the method is GET, and neither the `Sec-Purpose` nor the `Purpose` header contains `prefetch`, the `X-Purpose` header does not contain `preview`, and `X-Moz` is not `prefetch`. The code comes from `$request->route('code')`. Answer with `redirect()->to($path, 302, ['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex'])`.
 
 The controller docblock records three decisions so they are not undone: no `$this->authorize()` (a short link belongs to no member; the Nova policy governs it on the admin guard), the GET writes on purpose (spec, "The forward"), and the cap answers with the forward, never 429.
 
