@@ -11,6 +11,7 @@ use Illuminate\Validation\Rule;
 use Laravel\Nova\Actions\Action;
 use Laravel\Nova\Card;
 use Laravel\Nova\Fields\Field;
+use Laravel\Nova\Fields\HasMany;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Number;
 use Laravel\Nova\Fields\Text;
@@ -95,6 +96,8 @@ class Campaign extends Resource
             Number::make('Listings', 'listings_count')
                 ->exceptOnForms()
                 ->help('Listings posted by those members, including ones they later deleted.'),
+
+            HasMany::make('Short links', 'shortLinks', ShortLink::class),
 
             new Panel('Results by type', [
                 Text::make('Regular posts', fn (): string => $this->results(

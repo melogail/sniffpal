@@ -7,6 +7,7 @@ use App\Models\Report;
 use App\Models\Ticket;
 use App\Nova\Admin as AdminResource;
 use App\Nova\Breed;
+use App\Nova\Campaign;
 use App\Nova\Category;
 use App\Nova\Comment;
 use App\Nova\ContactMessage;
@@ -15,6 +16,7 @@ use App\Nova\Dashboards\Moderation;
 use App\Nova\Pet;
 use App\Nova\Report as ReportResource;
 use App\Nova\Review;
+use App\Nova\ShortLink;
 use App\Nova\Ticket as TicketResource;
 use App\Nova\User;
 use Illuminate\Http\Request;
@@ -60,9 +62,10 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
     /**
      * Build the Nova sidebar.
      *
-     * Three sections, ordered by how often somebody opens them rather than
+     * Five sections, ordered by how often somebody opens them rather than
      * alphabetically: the moderation queue first because it is the only part
-     * of this panel with a backlog, then the catalog, then accounts. The
+     * of this panel with a backlog, then the catalog, support, marketing
+     * (campaigns and their short links), then accounts. The
      * Reports item carries a live count of everything still pending, so the
      * queue announces itself without the dashboard being open.
      *
@@ -110,6 +113,11 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
                     ),
                 MenuItem::resource(ContactMessage::class),
             ])->icon('lifebuoy')->collapsable(),
+
+            MenuSection::make('Marketing', [
+                MenuItem::resource(Campaign::class),
+                MenuItem::resource(ShortLink::class),
+            ])->icon('megaphone')->collapsable(),
 
             MenuSection::make('Accounts', [
                 MenuItem::resource(User::class),

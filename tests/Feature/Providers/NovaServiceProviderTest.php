@@ -178,3 +178,14 @@ test('counts the pending reports once per menu build, not once per badge callbac
 
     expect($pendingCounts)->toBe(2);
 });
+
+test('has a Marketing section with campaigns and short links', function () {
+    $response = $this->actingAs(Admin::factory()->create(), 'admin')
+        ->get('/nova/dashboards/main')
+        ->assertOk();
+
+    $menu     = json_decode(json_encode($response->inertiaProps()['novaConfig']['mainMenu']), true);
+    $section  = collect($menu)->firstWhere('name', 'Marketing');
+
+    expect(collect($section['items'])->pluck('name')->all())->toBe(['Campaigns', 'Short Links']);
+});
