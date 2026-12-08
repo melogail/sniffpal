@@ -1,0 +1,103 @@
+<?php
+
+namespace App\Models;
+
+use App\Actions\Users\ResolveRegistrationSource;
+use App\Enums\ShortLinkChannel;
+use Database\Factories\ShortLinkFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
+
+/**
+ * A named `/go/<code>` link that forwards to a page on this site with utm tags.
+ *
+ * `clicks` stays out of the fillable list: only the redirect counts it.
+ *
+ * @property int $id
+ * @property string $code
+ * @property string $destination
+ * @property ShortLinkChannel $channel
+ * @property int|null $campaign_id
+ * @property string|null $note
+ * @property int $clicks
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ * @property-read Campaign|null $campaign
+ */
+#[Fillable(['code', 'destination', 'channel', 'campaign_id', 'note'])]
+class ShortLink extends Model
+{
+    /** @use HasFactory<ShortLinkFactory> */
+    use HasFactory;
+
+    protected $attributes = ['clicks' => 0];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'channel' => ShortLinkChannel::class,
+            'clicks'  => 'integer',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Campaign, $this>
+     */
+    public function campaign(): BelongsTo
+    {
+        return $this->belongsTo(Campaign::class);
+    }
+
+    /**
+     * The utm tags this link forwards with, in the order they are written.
+     *
+     * @return array<string, string>
+     */
+    public function tags(): array
+    {
+        $tags = ['utm_source' => $this->channel->source(), 'utm_medium' => $this->channel->medium()];
+
+        if ($this->campaign !== null) {
+            $tags['utm_campaign'] = $this->campaign->tag;
+        }
+
+        return $tags + ['utm_content' => $this->code];
+    }
+
+    /**
+     * The site-relative path to forward to: the destination, what the visitor
+     * arrived with, and this link's tags. Reads `campaign`; callers eager-load it.
+     *
+     * @param  array<string, mixed>  $carried
+     */
+    public function target(array $carried = []): string
+    {
+        $destination = preg_match('#^/(?![/\\\\])\S*$#', $this->destination) && ! preg_match('#^/go(/|\?|$)#i', $this->destination)
+            ? $this->destination
+            : '/';
+
+        $parts       = parse_url($destination);
+        parse_str($parts['query'] ?? '', $own);
+
+        $withoutUtm  = fn (array $query): array => array_diff_key($query, array_flip(ResolveRegistrationSource::TAGS));
+        $query       = array_merge($withoutUtm($carried), $withoutUtm($own), $this->tags());
+
+        return ($parts['path'] ?? '/').'?'.http_build_query($query).(isset($parts['fragment']) ? '#'.$parts['fragment'] : '');
+    }
+
+    public function shortUrl(): string
+    {
+        return rtrim(config('app.url'), '/').'/go/'.$this->code;
+    }
+
+    public function taggedUrl(): string
+    {
+        return rtrim(config('app.url'), '/').$this->target();
+    }
+}

@@ -7,12 +7,14 @@ use App\MediaLibrary\OwnerDirectoryResolver;
 use App\MediaLibrary\TemporaryDirectoryCleaningFileManipulator;
 use App\Models\Admin;
 use App\Models\Breed;
+use App\Models\Campaign;
 use App\Models\Category;
 use App\Models\Comment;
 use App\Models\ContactMessage;
 use App\Models\Pet;
 use App\Models\Report;
 use App\Models\Review;
+use App\Models\ShortLink;
 use App\Models\Ticket;
 use App\Models\TicketMessage;
 use App\Models\User;
@@ -130,12 +132,14 @@ class AppServiceProvider extends ServiceProvider
         Relation::enforceMorphMap([
             'admin'           => Admin::class,
             'breed'           => Breed::class,
+            'campaign'        => Campaign::class,
             'category'        => Category::class,
             'comment'         => Comment::class,
             'contact_message' => ContactMessage::class,
             'pet'             => Pet::class,
             'report'          => Report::class,
             'review'          => Review::class,
+            'short_link'      => ShortLink::class,
             'ticket'          => Ticket::class,
             'ticket_message'  => TicketMessage::class,
             'user'            => User::class,
