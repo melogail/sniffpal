@@ -6,9 +6,13 @@ use App\Actions\Users\ResolveRegistrationSource;
 use App\Enums\ShortLinkChannel;
 use Database\Factories\ShortLinkFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Carbon;
 
 /**
@@ -26,6 +30,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Campaign|null $campaign
+ * @property-read int|null $registered_count Set by withResults().
+ * @property-read int|null $listings_count Set by withResults().
  */
 #[Fillable(['code', 'destination', 'channel', 'campaign_id', 'note'])]
 class ShortLink extends Model
@@ -52,6 +58,40 @@ class ShortLink extends Model
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(Campaign::class);
+    }
+
+    /**
+     * Members who registered through this link.
+     *
+     * @return HasMany<User, $this>
+     */
+    public function members(): HasMany
+    {
+        return $this->hasMany(User::class, 'utm_content', 'code');
+    }
+
+    /**
+     * Listings posted by those members.
+     *
+     * @return HasManyThrough<Pet, User, $this>
+     */
+    public function listings(): HasManyThrough
+    {
+        return $this->hasManyThrough(Pet::class, User::class, 'utm_content', 'user_id', 'code', 'id');
+    }
+
+    /**
+     * Adds `registered_count` and `listings_count`. A listing its owner deleted still counts.
+     *
+     * @param  Builder<ShortLink>  $query
+     */
+    #[Scope]
+    protected function withResults(Builder $query): void
+    {
+        $query->withCount([
+            'members as registered_count',
+            'listings as listings_count' => fn ($pets) => $pets->withTrashed(),
+        ]);
     }
 
     /**

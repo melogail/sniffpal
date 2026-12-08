@@ -1,5 +1,9 @@
 <?php
 
+use App\Enums\ShortLinkChannel;
+use App\Models\Campaign;
+use App\Models\Pet;
+use App\Models\ShortLink;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Routing\Route;
@@ -83,4 +87,33 @@ function phoneFor(User $user, string $token = 'fcm-abc'): PersonalAccessToken
         $user->createToken('Pixel')->accessToken,
         fn (PersonalAccessToken $row) => $row->forceFill(['push_token' => $token])->save(),
     );
+}
+
+/**
+ * The marketing report fixture: campaign `launch-dec` with a page link and a paid
+ * link, plus a link without a campaign, and the members and listings they brought.
+ */
+function seedMarketingResults(): void
+{
+    $campaign = Campaign::factory()->create(['tag' => 'launch-dec']);
+
+    ShortLink::factory()->for($campaign)->create(['code' => 'launch', 'channel' => ShortLinkChannel::FacebookPage, 'clicks' => 212]);
+    ShortLink::factory()->for($campaign)->create(['code' => 'ad-dog-1', 'channel' => ShortLinkChannel::FacebookAd, 'clicks' => 540]);
+    ShortLink::factory()->create(['code' => 'tips-12', 'channel' => ShortLinkChannel::FacebookPage, 'clicks' => 48]);
+
+    $member   = function (?string $content, ?string $medium, ?string $campaignTag, int $listings = 0): User {
+        $user = User::factory()->create(['utm_content' => $content, 'utm_medium' => $medium, 'utm_campaign' => $campaignTag]);
+        Pet::factory()->count($listings)->for($user)->create();
+
+        return $user;
+    };
+
+    $a        = $member('launch', 'page', 'launch-dec', 2);
+    $a->pets()->first()->delete();
+    $member('launch', 'page', 'launch-dec');
+    $member('ad-dog-1', 'paid', 'launch-dec', 1);
+    $member('ads-manager-ad', 'paid', 'launch-dec', 1);
+    $member('launch', 'page', 'launch-dec', 1)->delete();
+    $member('tips-12', 'page', null);
+    $member(null, null, null, 1);
 }
