@@ -11,6 +11,7 @@ use App\Http\Controllers\Web\PetController;
 use App\Http\Controllers\Web\ProfileController;
 use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\ReviewController;
+use App\Http\Controllers\Web\ShortLinkController;
 use App\Http\Controllers\Web\SitemapController;
 use App\Models\Pet;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +38,11 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('pets/{pet}', [PetController::class, 'show'])
     ->where('pet', Pet::ROUTE_KEY_PATTERN)
     ->name('pets.show');
+
+Route::get('go/{code?}', [ShortLinkController::class, 'show'])
+    ->where('code', '.*')
+    ->middleware('throttle:short-link-clicks')
+    ->name('short-links.show');
 
 /*
 |--------------------------------------------------------------------------

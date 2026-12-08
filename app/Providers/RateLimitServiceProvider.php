@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Controllers\Web\ShortLinkController;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -168,6 +169,18 @@ class RateLimitServiceProvider extends ServiceProvider
      *   session, and at that point confirm-password is the cheaper oracle to
      *   attack. If that stops being true, tighten these numbers to match rather
      *   than adding a second limiter beside them.
+     *
+     * ## The marketing forward
+     *
+     * - `short-link-clicks` guards GET go/{code?}, which counts a tap on a
+     *   marketing short link. A person taps a link once or twice, so 10 a
+     *   minute and 300 a day are far above any person. One address behind an
+     *   Egyptian mobile carrier is shared by many people, so the ceiling limits
+     *   what is *counted* and never what is *served*: both limits answer with
+     *   the forward itself (ShortLinkController::uncounted()), not a 429, and
+     *   the visitor still arrives. Keyed on the IP through
+     *   unauthenticatedCallerKey(): the route is public and there is no account
+     *   to count against.
      *
      * ## Image-conversion writes
      *
@@ -383,6 +396,13 @@ class RateLimitServiceProvider extends ServiceProvider
         // ticket is an owned-row write and sits on `content-edits`.
         RateLimiter::for('ticket-messages', fn (Request $request): Limit => Limit::perMinute(5)
             ->by($this->rateLimitKey($request)));
+
+        $forwardWithoutCounting = fn (Request $request) => app(ShortLinkController::class)->uncounted($request);
+
+        RateLimiter::for('short-link-clicks', fn (Request $request): array => [
+            Limit::perMinute(10)->by('minute:'.$this->unauthenticatedCallerKey($request))->response($forwardWithoutCounting),
+            Limit::perDay(300)->by('day:'.$this->unauthenticatedCallerKey($request))->response($forwardWithoutCounting),
+        ]);
 
         RateLimiter::for('account-deletions', fn (Request $request): array => [
             Limit::perMinute(10)->by('minute:'.$this->rateLimitKey($request)),
