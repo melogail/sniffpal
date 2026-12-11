@@ -53,6 +53,11 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 
 function greet(): void {
     try {
+        // Another tab opened inside the delay may have greeted already.
+        if (localStorage.getItem(SEEN_KEY) !== null) {
+            return;
+        }
+
         localStorage.setItem(SEEN_KEY, '1');
     } catch {
         return;
@@ -93,16 +98,20 @@ onBeforeUnmount(() => clearTimeout(timer));
                     class="text-primary/40 motion-safe:animate-welcome-float absolute start-6 top-4 size-5 -rotate-12"
                     aria-hidden="true"
                 />
+                <!-- Delays are inline: the animate-* shorthand resets a delay utility. Negative, so each paw starts mid-cycle. -->
                 <PawPrint
-                    class="text-primary/40 motion-safe:animate-welcome-float absolute end-8 top-6 size-4 rotate-12 [animation-delay:0.6s]"
+                    class="text-primary/40 motion-safe:animate-welcome-float absolute end-8 top-6 size-4 rotate-12"
+                    style="animation-delay: -0.6s"
                     aria-hidden="true"
                 />
                 <PawPrint
-                    class="text-primary/40 motion-safe:animate-welcome-float absolute start-12 bottom-3 size-4 rotate-6 [animation-delay:1.2s]"
+                    class="text-primary/40 motion-safe:animate-welcome-float absolute start-12 bottom-3 size-4 rotate-6"
+                    style="animation-delay: -1.2s"
                     aria-hidden="true"
                 />
                 <PawPrint
-                    class="text-primary/40 motion-safe:animate-welcome-float absolute end-5 bottom-4 size-6 -rotate-6 [animation-delay:1.8s]"
+                    class="text-primary/40 motion-safe:animate-welcome-float absolute end-5 bottom-4 size-6 -rotate-6"
+                    style="animation-delay: -1.8s"
                     aria-hidden="true"
                 />
 
