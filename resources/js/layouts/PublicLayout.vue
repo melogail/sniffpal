@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PublicHeader from '@/components/PublicHeader.vue';
 import PublicFooter from '@/components/shell/PublicFooter.vue';
+import WelcomeDialog from '@/components/shell/WelcomeDialog.vue';
 
 /**
  * The shell for pages a guest may reach: the feed, a listing, a public
@@ -30,6 +31,9 @@ import PublicFooter from '@/components/shell/PublicFooter.vue';
  * reserved: it is 145px tall in English and 169px in Arabic at 320px wide,
  * which a fixed bar cannot carry under the sticky header at 400% zoom (WCAG
  * 1.4.10). Change the footer's padding or type scale and re-measure these.
+ *
+ * `WelcomeDialog` is mounted here so every public page can greet a first-time
+ * guest and the auth pages, which use `AuthLayout`, never do.
  */
 </script>
 
@@ -42,5 +46,7 @@ import PublicFooter from '@/components/shell/PublicFooter.vue';
         </main>
 
         <PublicFooter />
+
+        <WelcomeDialog />
     </div>
 </template>
