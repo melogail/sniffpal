@@ -46,6 +46,8 @@ class CreateNewUser implements CreatesNewUsers
         Validator::make($input, [
             ...$this->profileRules(),
             'password' => $this->passwordRules(),
+            // The Terms of use and Privacy policy, both sign-up forms (web and API).
+            'terms'    => ['accepted'],
         ])->validate();
 
         $user = $this->registerUser->handle([
@@ -56,7 +58,10 @@ class CreateNewUser implements CreatesNewUsers
             // so the account keeps reading in it instead of falling to the `en`
             // model default (measured 2026-11-21: an Arabic sign-up stayed `en`).
             'locale'   => App::getLocale(),
-        ], $this->resolveRegistrationSource->handle($input, request()));
+        ], [
+            ...$this->resolveRegistrationSource->handle($input, request()),
+            'terms_accepted_at' => now(),
+        ]);
 
         // Only once the account exists: a failed attempt keeps its source for the retry.
         if (request()->hasCookie(ResolveRegistrationSource::COOKIE)) {

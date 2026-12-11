@@ -173,7 +173,7 @@ class UpdateProfile
             removeImage: $removeImage,
         );
 
-        return DB::transaction(fn (): User => $this->pipeline
+        $updated = DB::transaction(fn (): User => $this->pipeline
             ->send($context)
             ->through([
                 EnsureProfileImageIsDecodable::class,
@@ -183,5 +183,12 @@ class UpdateProfile
                 ApplyLocalePreference::class,
             ])
             ->then(fn (UpdateProfileContext $completed): User => $completed->user));
+
+        // UploadProfileImage loaded `media` before the upload and the post-commit delete, so it is stale by now.
+        if ($image !== null || $removeImage) {
+            $updated->unsetRelation('media');
+        }
+
+        return $updated;
     }
 }

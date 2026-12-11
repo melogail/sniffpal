@@ -4,12 +4,13 @@ import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useTranslations } from '@/composables/useTranslations';
 import { trackEvent } from '@/lib/analytics';
-import { login } from '@/routes';
+import { login, privacy, terms } from '@/routes';
 import { store } from '@/routes/register';
 
 /**
@@ -17,6 +18,14 @@ import { store } from '@/routes/register';
  * `Login.vue` for why `setLayoutProps` rather than `defineOptions`, and for
  * why a locale switch would not re-run this (it is a `preserveState` visit)
  * on the day the auth shell gains a language control.
+ *
+ * The agreement is a real checkbox the server insists on (`terms` =>
+ * `accepted` in `CreateNewUser`, which stamps `users.terms_accepted_at`), not
+ * a sentence under the button. Its two links are plain anchors that open a
+ * new tab, so reading the terms does not throw away a half-filled form.
+ * It carries no `required`: the native bubble would land on reka's visually
+ * hidden input and speak the browser's language, where the server's error
+ * shows under the box in the reader's.
  */
 const { t } = useTranslations();
 
@@ -100,10 +109,40 @@ defineProps<{
                 <InputError :message="errors.password_confirmation" />
             </div>
 
+            <div class="grid gap-2">
+                <div class="flex items-start gap-3">
+                    <Checkbox
+                        id="terms"
+                        name="terms"
+                        :tabindex="5"
+                        class="mt-0.5"
+                    />
+                    <Label for="terms" class="block leading-5 font-normal">
+                        {{ t('auth.agree_before') }}
+                        <a
+                            :href="terms().url"
+                            target="_blank"
+                            rel="noopener"
+                            class="text-foreground decoration-primary-200 dark:decoration-primary-800 underline underline-offset-4 transition-colors duration-200 ease-out hover:decoration-current!"
+                            >{{ t('auth.terms_of_use') }}</a
+                        >
+                        {{ t('auth.agree_between') }}
+                        <a
+                            :href="privacy().url"
+                            target="_blank"
+                            rel="noopener"
+                            class="text-foreground decoration-primary-200 dark:decoration-primary-800 underline underline-offset-4 transition-colors duration-200 ease-out hover:decoration-current!"
+                            >{{ t('auth.privacy_policy') }}</a
+                        >
+                    </Label>
+                </div>
+                <InputError :message="errors.terms" />
+            </div>
+
             <Button
                 type="submit"
                 class="mt-2 w-full"
-                tabindex="5"
+                tabindex="6"
                 :disabled="processing"
                 data-test="register-user-button"
             >
@@ -117,7 +156,7 @@ defineProps<{
             <TextLink
                 :href="login()"
                 class="underline underline-offset-4"
-                :tabindex="6"
+                :tabindex="7"
             >
                 {{ t('auth.log_in') }}
             </TextLink>

@@ -18,8 +18,13 @@ import PublicFooter from '@/components/shell/PublicFooter.vue';
  * | width      | footer  | reserved      |
  * | ---------- | ------- | ------------- |
  * | 320–767    | in flow | none needed   |
- * | 768–1023   | 97px    | `md:pb-28` 112px |
+ * | 768–1023   | 101px   | `md:pb-28` 112px |
  * | 1024+      | 73px    | `lg:pb-20` 80px  |
+ *
+ * Re-measured 2026-12-11 with the "apps soon" badge beside the social marks,
+ * English and Arabic, at 768, 900, 1024, 1280 and 1536 wide: 101px at 768,
+ * where the badge wraps under the marks, and 73px at most from 900 up, so both
+ * reservations still clear it.
  *
  * Below `md` the footer is static, so it takes its own space and nothing is
  * reserved: it is 145px tall in English and 169px in Arabic at 320px wide,

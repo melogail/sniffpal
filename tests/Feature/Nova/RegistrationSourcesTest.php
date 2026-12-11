@@ -4,32 +4,8 @@ use App\Models\Admin;
 use App\Models\Pet;
 use App\Models\User;
 use App\Nova\Filters\RegistrationSourceFilter;
-use Illuminate\Testing\TestResponse;
 
 const FACEBOOK_AD = ['utm_source' => 'facebook', 'utm_medium' => 'paid', 'utm_campaign' => 'launch', 'utm_content' => 'ad-3'];
-
-/**
- * Nova's `filters` query parameter for one filter key and value.
- */
-function novaFilter(string $key, string $value): string
-{
-    return base64_encode((string) json_encode([[$key => $value]]));
-}
-
-/**
- * The rows of a Nova listing, each as field name => shown value. Nova shows a
- * Number field as text, so counts read '3', not 3.
- *
- * @return list<array<string, mixed>>
- */
-function novaRows(TestResponse $response): array
-{
-    return collect($response->json('resources'))
-        ->map(fn (array $row): array => collect($row['fields'])
-            ->mapWithKeys(fn (array $field): array => [$field['name'] => $field['displayedAs'] ?? $field['value']])
-            ->all())
-        ->all();
-}
 
 /**
  * Three accounts from one Facebook ad (one with a live listing, one whose only

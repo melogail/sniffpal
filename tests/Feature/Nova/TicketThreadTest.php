@@ -52,3 +52,14 @@ test('the thread endpoint is closed to guests and to members', function () {
         ->getJson("/nova-vendor/ticket-thread/tickets/{$ticket->getKey()}")
         ->assertUnauthorized();
 });
+
+test('the built stylesheet only styles inside the component, so it cannot override Nova on other pages', function () {
+    $css     = file_get_contents(base_path('nova-components/ticket-thread/dist/css/tool.css'));
+
+    preg_match_all('/(?:^|[{}])\s*([^{}@]+)\{/', $css, $matches);
+
+    $leaking = array_filter($matches[1], fn (string $selector): bool => ! str_starts_with(trim($selector), '.ticket-thread '));
+
+    expect($matches[1])->not->toBeEmpty()
+        ->and(array_values($leaking))->toBe([]);
+});

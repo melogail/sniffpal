@@ -32,6 +32,7 @@ describe('register', function () {
             'email'                 => 'sara@example.com',
             'password'              => 'password',
             'password_confirmation' => 'password',
+            'terms'                 => true,
             'device_name'           => 'iPhone 16',
         ]);
 
@@ -43,7 +44,8 @@ describe('register', function () {
         $user     = User::query()->where('email', 'sara@example.com')->firstOrFail();
 
         expect($response->json('token'))->toBeString()->not->toBeEmpty()
-            ->and($user->tokens()->where('name', 'iPhone 16')->exists())->toBeTrue();
+            ->and($user->tokens()->where('name', 'iPhone 16')->exists())->toBeTrue()
+            ->and($user->terms_accepted_at)->not->toBeNull();
 
         Notification::assertSentTo($user, VerifyEmailNotification::class);
     });
@@ -58,12 +60,25 @@ describe('register', function () {
         ])->assertInvalid(['email', 'password']);
     });
 
+    test('returns 422 and creates no account when the terms are not accepted', function () {
+        $this->postJson(route('api.v1.auth.register'), [
+            'name'                  => 'Sara',
+            'email'                 => 'sara@example.com',
+            'password'              => 'password',
+            'password_confirmation' => 'password',
+            'device_name'           => 'iPhone 16',
+        ])->assertInvalid(['terms']);
+
+        expect(User::query()->where('email', 'sara@example.com')->exists())->toBeFalse();
+    });
+
     test('requires a device name', function () {
         $this->postJson(route('api.v1.auth.register'), [
             'name'                  => 'Sara',
             'email'                 => 'sara@example.com',
             'password'              => 'password',
             'password_confirmation' => 'password',
+            'terms'                 => true,
         ])->assertInvalid(['device_name']);
     });
 
@@ -73,6 +88,7 @@ describe('register', function () {
             'email'                 => 'sara@example.com',
             'password'              => 'password',
             'password_confirmation' => 'password',
+            'terms'                 => true,
             'device_name'           => 'Pixel 9',
             'utm_source'            => 'Google-Play',
             'utm_medium'            => 'Organic',
@@ -89,6 +105,7 @@ describe('register', function () {
             'email'                 => 'sara@example.com',
             'password'              => 'password',
             'password_confirmation' => 'password',
+            'terms'                 => true,
             'device_name'           => 'Pixel 9',
             'utm_source'            => ['not', 'text'],
             'utm_campaign'          => str_repeat('a', 300),

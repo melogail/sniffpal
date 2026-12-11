@@ -9,6 +9,7 @@ Session auth for the web app and token auth for the API, both driven by Laravel 
 ## Backend
 - `config/fortify.php` enables registration, resetPasswords, emailVerification, twoFactorAuthentication, passkeys.
 - `app/Actions/Fortify/CreateNewUser.php`, `ResetUserPassword.php`; `app/Actions/Users/RegisterUser.php` is the shared registration action used by web and API.
+- Sign-up needs the agreement: `terms` must be `accepted` (validated in `CreateNewUser` for web and API alike), and the moment is stored in `users.terms_accepted_at` (not fillable; null for accounts created before 2026-12-05). The web form's checkbox links `terms` and `privacy`; the Flutter sign-up screen sends `terms` too.
 - `app/Actions/Auth/`: AuthenticateWithPassword, VerifyTwoFactorCode, IssueAccessToken, RevokeAccessTokens.
 - `app/Providers/FortifyServiceProvider.php` wires views to the Inertia pages and binds the actions.
 - Notifications: `VerifyEmailNotification` (mail).

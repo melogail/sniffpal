@@ -11,6 +11,7 @@ use App\Http\Controllers\Web\PetController;
 use App\Http\Controllers\Web\ProfileController;
 use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\ReviewController;
+use App\Http\Controllers\Web\ShortLinkController;
 use App\Http\Controllers\Web\SitemapController;
 use App\Models\Pet;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +38,11 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('pets/{pet}', [PetController::class, 'show'])
     ->where('pet', Pet::ROUTE_KEY_PATTERN)
     ->name('pets.show');
+
+Route::get('go/{code?}', [ShortLinkController::class, 'show'])
+    ->where('code', '.*')
+    ->middleware('throttle:short-link-clicks')
+    ->name('short-links.show');
 
 /*
 |--------------------------------------------------------------------------
@@ -77,6 +83,24 @@ Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('support', fn () => Inertia::render('Support', [
     'supportEmail' => config('mail.from.address'),
 ]))->name('support');
+
+/*
+|--------------------------------------------------------------------------
+| About us, privacy policy, terms of use
+|--------------------------------------------------------------------------
+|
+| Three public pages of long text, one component. The text is the `pages`
+| translation group (lang/{en,ar}/pages.php), sent as a prop so that it
+| travels with these pages only and stays out of the JSON catalogue every
+| first visit downloads. Read inside the closure, so the locale is the
+| request's and nothing is frozen by `route:cache` (see `support` above).
+|
+*/
+foreach (['about', 'privacy', 'terms'] as $page) {
+    Route::get($page, fn () => Inertia::render('InfoPage', [
+        'content' => trans("pages.{$page}"),
+    ]))->name($page);
+}
 
 /*
 | The guest channel: the support page's contact form posts here. Public,

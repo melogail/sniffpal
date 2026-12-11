@@ -184,6 +184,9 @@ return [
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
+        'terms'          => [
+            'accepted' => 'Please agree to the Terms of use and Privacy policy to create an account.',
+        ],
     ],
 
     /*

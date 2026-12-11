@@ -154,6 +154,7 @@ function registerFreshAccount(TestCase $test, int $attempt): TestResponse
         'email'                 => "applicant{$attempt}@example.com",
         'password'              => 'password',
         'password_confirmation' => 'password',
+        'terms'                 => true,
     ]);
 }
 

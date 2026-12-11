@@ -132,6 +132,7 @@ class User extends Authenticatable implements HasLocalePreference, HasMedia, Lik
         return [
             'email_verified_at'       => 'datetime',
             'founding_member_at'      => 'datetime',
+            'terms_accepted_at'       => 'datetime',
             'last_seen_at'            => 'datetime',
             'is_active'               => 'boolean',
             'show_phone'              => 'boolean',

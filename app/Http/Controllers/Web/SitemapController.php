@@ -29,7 +29,7 @@ class SitemapController extends Controller
                 ->get();
 
             return view('sitemap', [
-                'pages' => [route('home'), route('help'), route('guidelines'), route('support')],
+                'pages' => [route('home'), route('about'), route('help'), route('guidelines'), route('support'), route('privacy'), route('terms')],
                 'pets'  => $pets,
             ])->render();
         });

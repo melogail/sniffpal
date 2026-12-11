@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 
 describe('me', function () {
@@ -37,6 +39,24 @@ describe('me', function () {
             ->assertJsonPath('whatsapp_enabled', true);
 
         expect($user->fresh()->whatsappUrl())->toBe('https://wa.me/201000000000');
+    });
+
+    test('answers an avatar upload with the new avatar, not the one it replaced', function () {
+        Storage::fake(config('media-library.disk_name'));
+        $user     = User::factory()->create();
+        $previous = $user->addMedia(UploadedFile::fake()->image('old-avatar.jpg'))->toMediaCollection('users');
+        Sanctum::actingAs($user->fresh());
+
+        $response = $this->patch(route('api.v1.me.update'), [
+            'name'  => $user->name,
+            'email' => $user->email,
+            'image' => UploadedFile::fake()->image('new-avatar.jpg'),
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $current  = $user->fresh()->getFirstMedia('users');
+
+        expect($current->getKey())->not->toBe($previous->getKey())
+            ->and($response->json('avatar'))->toBe($current->getUrl('display'));
     });
 
     test('updates the profile through the settings form request', function () {

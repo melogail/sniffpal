@@ -160,6 +160,9 @@ return [
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
+        'terms'          => [
+            'accepted' => 'يجب الموافقة على شروط الاستخدام وسياسة الخصوصية لإنشاء الحساب.',
+        ],
     ],
     'attributes'             => [
         'name'                       => 'الاسم',
