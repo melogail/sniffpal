@@ -76,12 +76,13 @@ class AppServiceProvider extends ServiceProvider
         // (the `server` pane), forwards that port to the USB-connected phone and
         // runs the Flutter app against it, instead of Vite. Comment the two
         // statements below out to get the web panes (Vite) back.
-        DevCommands::register(
-            'adb reverse tcp:8000 tcp:8000 && cd '.escapeshellarg(dirname(base_path(), 2).'/mobile-apps/sniffpal')
-                .' && flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000/api/v1 --dart-define=WEB_BASE_URL=http://127.0.0.1:8000',
-            'mobile',
-        );
-        DevCommands::except('logs', 'vite');
+        //
+        // DevCommands::register(
+        //     'adb reverse tcp:8000 tcp:8000 && cd '.escapeshellarg(dirname(base_path(), 2).'/mobile-apps/sniffpal')
+        //         .' && flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000/api/v1 --dart-define=WEB_BASE_URL=http://127.0.0.1:8000',
+        //     'mobile',
+        // );
+        // DevCommands::except('logs', 'vite');
 
         $this->configureDefaults();
         $this->configureMorphMap();

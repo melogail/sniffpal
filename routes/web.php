@@ -85,6 +85,24 @@ Route::get('support', fn () => Inertia::render('Support', [
 ]))->name('support');
 
 /*
+|--------------------------------------------------------------------------
+| About us, privacy policy, terms of use
+|--------------------------------------------------------------------------
+|
+| Three public pages of long text, one component. The text is the `pages`
+| translation group (lang/{en,ar}/pages.php), sent as a prop so that it
+| travels with these pages only and stays out of the JSON catalogue every
+| first visit downloads. Read inside the closure, so the locale is the
+| request's and nothing is frozen by `route:cache` (see `support` above).
+|
+*/
+foreach (['about', 'privacy', 'terms'] as $page) {
+    Route::get($page, fn () => Inertia::render('InfoPage', [
+        'content' => trans("pages.{$page}"),
+    ]))->name($page);
+}
+
+/*
 | The guest channel: the support page's contact form posts here. Public,
 | like the page — a visitor without an account sends their name and address
 | with a one-off message that the team reads in Nova. A public write is keyed

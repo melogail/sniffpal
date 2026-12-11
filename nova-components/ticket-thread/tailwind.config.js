@@ -20,6 +20,9 @@ const colors = Object.fromEntries(
 module.exports = {
   content: ['./resources/js/**/*.vue'],
   darkMode: 'class',
+  // Scoped to the component's root: this sheet loads after Nova's app.css on
+  // every page, so a bare `.w-full` here outranks Nova's own `md:w-1/3`.
+  important: '.ticket-thread',
   corePlugins: { preflight: false },
   theme: {
     colors,

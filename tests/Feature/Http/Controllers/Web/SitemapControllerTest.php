@@ -26,6 +26,13 @@ test('the sitemap lists available listings of active owners only', function () {
         ->assertDontSee(route('pets.show', $orphan), escape: false);
 });
 
+test('the sitemap lists the about, privacy and terms pages', function () {
+    $this->get(route('sitemap'))
+        ->assertSee('<loc>'.route('about').'</loc>', escape: false)
+        ->assertSee('<loc>'.route('privacy').'</loc>', escape: false)
+        ->assertSee('<loc>'.route('terms').'</loc>', escape: false);
+});
+
 test('the sitemap is valid xml with no listings', function () {
     $xml = $this->get(route('sitemap'))->assertOk()->getContent();
 

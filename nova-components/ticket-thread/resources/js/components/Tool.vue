@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="ticket-thread">
     <!-- Nova's detail toolbar: the heading and the actions dropdown. -->
     <slot />
 

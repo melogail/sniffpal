@@ -20,6 +20,7 @@ test('registration keeps the language the visitor signed up in', function () {
         'email'                 => 'ahmed@example.com',
         'password'              => 'password',
         'password_confirmation' => 'password',
+        'terms'                 => true,
     ]);
 
     expect(User::where('email', 'ahmed@example.com')->value('locale'))->toBe('ar');
@@ -31,14 +32,31 @@ test('new users can register', function () {
         'email'                 => 'test@example.com',
         'password'              => 'password',
         'password_confirmation' => 'password',
+        'terms'                 => true,
     ]);
 
     $this->assertAuthenticated();
     $response->assertRedirect(route('home', absolute: false));
 });
 
+test('registration is refused until the terms are accepted', function () {
+    $this->post(route('register.store'), [...registrationForm('no-terms@example.com'), 'terms' => false])
+        ->assertSessionHasErrors(['terms' => 'Please agree to the Terms of use and Privacy policy to create an account.']);
+
+    $this->assertGuest();
+    expect(User::where('email', 'no-terms@example.com')->exists())->toBeFalse();
+});
+
+test('registration saves when the terms were accepted', function () {
+    $this->freezeSecond();
+
+    $this->post(route('register.store'), registrationForm('agreed@example.com'));
+
+    expect(User::where('email', 'agreed@example.com')->firstOrFail()->terms_accepted_at)->toEqual(now());
+});
+
 /**
- * @return array<string, string>
+ * @return array<string, mixed>
  */
 function registrationForm(string $email): array
 {
@@ -47,6 +65,7 @@ function registrationForm(string $email): array
         'email'                 => $email,
         'password'              => 'password',
         'password_confirmation' => 'password',
+        'terms'                 => true,
     ];
 }
 

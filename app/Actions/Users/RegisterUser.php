@@ -65,12 +65,13 @@ use Illuminate\Database\UniqueConstraintViolationException;
 class RegisterUser
 {
     /**
-     * `$source` is where the registration came from (ResolveRegistrationSource).
-     * Its columns are not fillable, so that nothing after this call can rewrite
-     * them; this is the one place they are written.
+     * `$source` is what only a registration may write: where it came from
+     * (ResolveRegistrationSource) and `terms_accepted_at`. These columns are
+     * not fillable, so that nothing after this call can rewrite them; this is
+     * the one place they are written.
      *
      * @param  array{name: string, email: string, password: string}  $attributes
-     * @param  array<string, string>  $source
+     * @param  array<string, mixed>  $source
      *
      * @throws MediaDirectoryUnavailable When every draw collided.
      */

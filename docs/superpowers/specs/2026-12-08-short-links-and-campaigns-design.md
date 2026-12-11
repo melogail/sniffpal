@@ -18,7 +18,7 @@ see for every link and every campaign three numbers in Nova:
 
 This holds for regular posts and for paid ads alike.
 
-## Goals
+## **Goals**
 
 - A short link on the site's own domain that forwards to a SniffPal page with
   the right UTM tags attached.

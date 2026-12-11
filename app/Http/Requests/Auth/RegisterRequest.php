@@ -9,8 +9,8 @@ use Illuminate\Foundation\Http\FormRequest;
 /**
  * The fields a token registration carries beyond what Fortify's
  * CreateNewUser validates itself: only the device the token is minted for.
- * Name, email and password are validated by CreateNewUser so the two sign-up
- * paths can never drift apart.
+ * Name, email, password and the `terms` agreement are validated by
+ * CreateNewUser so the two sign-up paths can never drift apart.
  *
  * The optional `utm_*` tags are passed through without a rule on purpose:
  * ResolveRegistrationSource drops a value it cannot use, because where a
@@ -38,6 +38,6 @@ class RegisterRequest extends FormRequest
      */
     public function accountInput(): array
     {
-        return $this->only(['name', 'email', 'password', 'password_confirmation', ...ResolveRegistrationSource::TAGS]);
+        return $this->only(['name', 'email', 'password', 'password_confirmation', 'terms', ...ResolveRegistrationSource::TAGS]);
     }
 }
