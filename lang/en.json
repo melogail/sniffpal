@@ -740,5 +740,15 @@
     "info.last_updated": "Last updated: :date",
     "info.questions": "Questions?",
     "info.questions_body": "Reach us through the Support page and we will reply by email.",
-    "info.contact_link": "Open the Support page"
+    "info.contact_link": "Open the Support page",
+    "welcome.title": "Welcome to SniffPal!",
+    "welcome.body": "We have just launched and we are building this community together with you. It is early days, so every listing, like and message counts.",
+    "welcome.point_pets": "Adopt, buy or find a mate for your pet",
+    "welcome.point_free": "Free to browse and free to post",
+    "welcome.point_feedback": "Tell us what is missing, we read every message",
+    "welcome.joke_1": "Warning: may cause a sudden urge to adopt.",
+    "welcome.joke_2": "No cats were consulted about this pop-up. They would have said no.",
+    "welcome.joke_3": "A dog reviewed this page. Verdict: needs more treats.",
+    "welcome.join": "Join the pack",
+    "welcome.dismiss": "Just sniffing around"
 }
